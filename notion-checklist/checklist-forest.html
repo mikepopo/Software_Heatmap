@@ -7,6 +7,27 @@
 <title>任务森林 · 每日清单</title>
 <link rel="stylesheet" href="checklist-widgets.css">
 <link rel="stylesheet" href="checklist-forest-walk.css?v=20261129-perspective">
+<style>
+/* Forest-only stacked layout: preserve the original artwork/map coordinate system. */
+body[data-panel="forest"] main.shell { grid-template-columns: minmax(0, 1fr); }
+#forest .forest-content { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+#forest .forest-tabs { display: none; }
+#forest .forest-content .forest-land,
+#forest .forest-content .forest-guide { display: block; width: 100%; max-width: none; min-width: 0; }
+#forest .forest-stage { aspect-ratio: 16 / 9; }
+#forest .forest-guide-header h3 { display: block; }
+#forest .species-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; }
+#forest .species-tile { padding-inline: 2px; }
+@media (max-width: 879px) {
+  #forest .species-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 549px) {
+  #forest .species-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 319px) {
+  #forest .species-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+</style>
 <script src="checklist-art.js" defer></script>
 <script src="checklist-forest-creek.js?v=20261129-flow" defer></script>
 <script src="checklist-widgets.js?v=20261129-flow" defer></script>

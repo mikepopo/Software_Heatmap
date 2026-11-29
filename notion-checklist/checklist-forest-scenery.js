@@ -176,7 +176,10 @@ function createForestScenery(T, scene, image, forestMap) {
   const sky = new T.Mesh(new T.SphereGeometry(117, 48, 24), new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
-    uniforms: { painting: { value: art }, clouds: { value: swatch(.41, .018, .31, .146) } },
+    uniforms: { painting: { value: art }, clouds: { value: swatch(.41, .018, .31, .146) },
+      day: { value: 0 }, night: { value: 0 }, warmth: { value: 0 },
+      sunDirection: { value: new T.Vector3() }, moonDirection: { value: new T.Vector3() },
+      sunAlpha: { value: 0 }, moonAlpha: { value: 0 } },
     vertexShader: [
       'varying vec3 direction;',
       'void main() {',
@@ -186,6 +189,8 @@ function createForestScenery(T, scene, image, forestMap) {
     ].join('\n'),
     fragmentShader: [
       'uniform sampler2D painting, clouds;',
+      'uniform float day, night, warmth, sunAlpha, moonAlpha;',
+      'uniform vec3 sunDirection, moonDirection;',
       'varying vec3 direction;',
       'void main() {',
       '  vec3 d = normalize(direction);',
@@ -202,6 +207,18 @@ function createForestScenery(T, scene, image, forestMap) {
       '  vec2 cloudUV = vec2(0.53,0.39) + d.xz / max(d.y, 0.25) * 0.34;',
       '  vec3 overhead = texture2D(clouds, cloudUV).rgb;',
       '  colour = mix(colour, overhead, smoothstep(0.25,0.62,d.y));',
+      '  float skyMask=smoothstep(0.015,0.19,d.y);',
+      '  vec3 blue=mix(vec3(0.65,0.78,0.87),vec3(0.20,0.46,0.71),smoothstep(0.0,0.85,d.y));',
+      '  colour=mix(colour,blue,day*skyMask*0.58);',
+      '  colour=mix(colour,vec3(0.034,0.067,0.15),night*(0.40+0.57*skyMask));',
+      '  vec3 grid=floor(d*185.0);',
+      '  float rnd=fract(sin(dot(grid,vec3(12.9898,78.233,39.425)))*43758.5453);',
+      '  float star=step(0.996,rnd)*(1.0-smoothstep(0.12,0.42,length(fract(d*185.0)-0.5)));',
+      '  colour+=vec3(0.7,0.82,1.0)*star*night*skyMask;',
+      '  float sd=dot(d,sunDirection), md=dot(d,moonDirection);',
+      '  colour+=vec3(0.50,0.32,0.12)*smoothstep(0.990,0.999,sd)*sunAlpha*skyMask;',
+      '  colour=mix(colour,vec3(1.0,0.92,0.63),smoothstep(0.9991,0.9995,sd)*sunAlpha*skyMask);',
+      '  colour=mix(colour,vec3(0.79,0.87,1.0),smoothstep(0.9994,0.9997,md)*moonAlpha*skyMask);',
       '  gl_FragColor = vec4(colour, 1.0);',
       '  #include <colorspace_fragment>',
       '}',
@@ -229,6 +246,21 @@ function createForestScenery(T, scene, image, forestMap) {
     follow(camera, seconds) {
       sky.position.copy(camera.position);
       water.material.uniforms.flowTime.value = seconds;
+      const clock = window.forestDaylight?.current;
+      if (clock) {
+        const u = sky.material.uniforms;
+        u.day.value = clock.daylight;
+        u.night.value = clock.night;
+        u.warmth.value = clock.warm;
+        u.sunAlpha.value = clock.sunAlpha;
+        u.moonAlpha.value = clock.moonAlpha;
+        function orbit(out, p) {
+          const a = Math.PI * p;
+          out.set(-Math.cos(a), Math.sin(a)*.86, -.45).normalize();
+        }
+        orbit(u.sunDirection.value, clock.sun);
+        orbit(u.moonDirection.value, clock.moon);
+      }
     },
     stone: swatch(.866, .273, .016, .050, 2, 2),
     roof: swatch(.913, .217, .044, .037, 3, 3),

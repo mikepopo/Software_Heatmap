@@ -178,10 +178,12 @@
       return;
     }
     const sway = !motion.matches && distance ? Math.sin(step) : 0;
-    if (dirty || !lastDraw || world.x !== lastDraw.x || world.z !== lastDraw.z ||
+    const waterFrame = Math.floor(time / (motion.matches ? 120 : 45));
+    const movingWater = !isInside() && waterFrame !== lastDraw?.waterFrame;
+    if (movingWater || dirty || !lastDraw || world.x !== lastDraw.x || world.z !== lastDraw.z ||
         world.yaw !== lastDraw.yaw || world.pitch !== lastDraw.pitch || sway !== lastDraw.sway) {
-      engine.draw(world, sway);
-      lastDraw = { ...world, sway };
+      engine.draw(world, sway, time * (motion.matches ? .00045 : .001));
+      lastDraw = { ...world, sway, waterFrame };
     }
     const nearHouse = world.z < 8 && Math.abs(world.x) < 5;
     const location = isInside() ? '木屋里' : nearHouse ? '木屋外' : '任务森林';
@@ -554,13 +556,13 @@
         camera.updateProjectionMatrix();
         renderer.setSize(width, height, false);
       },
-      draw(player, sway) {
+      draw(player, sway, seconds) {
         const ground = scenery.elevation(player.x, player.z);
         camera.position.set(player.x, ground + person.eye + (isInside() ? .15 : 0) + sway * .025, player.z);
         camera.rotation.set(player.pitch, player.yaw, 0);
         avatar.position.set(sway * .013, sway * .031, 0);
         for (const tree of grove.children) tree.rotation.y = player.yaw;
-        scenery.follow(camera);
+        scenery.follow(camera, seconds);
         renderer.render(scene, camera);
       },
     };

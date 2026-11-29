@@ -9,18 +9,15 @@ function createForestScenery(T, scene, image, forestMap) {
     return t * t * (3 - 2 * t);
   };
   // The creek follows the west edge of the orchard, bending towards the foreground.
-  const creekLine = [
-    [.23,.425], [.153,.465], [.141,.483], [.085,.517], [.077,.565],
-    [.045,.606], [.035,.65], [.01,.705], [-.045,.79], [-.11,.94],
-  ].map(([u,v]) => forestMap.toWorld({u,v}));
+  const sourceZ = forestMap.toWorld({u:0, v:orchardCreek.sourceV}).z;
   function creekX(z) {
-    let end = 1;
-    while (end < creekLine.length - 1 && z > creekLine[end].z) end++;
-    const a = creekLine[end - 1], b = creekLine[end];
-    const t = Math.max(0, Math.min(1, (z - a.z) / (b.z - a.z)));
-    return a.x + (b.x - a.x) * t;
+    const { v } = forestMap.fromWorld({x:0,z});
+    return forestMap.toWorld({u:orchardCreek.section(v).u,v}).x;
   }
-  const creekWidth = z => .12 + 2.02 * smooth((z - creekLine[0].z) / 8);
+  function creekWidth(z) {
+    const { v } = forestMap.fromWorld({x:0,z});
+    return forestMap.toWorld({u:orchardCreek.section(v).radius,v}).x - forestMap.toWorld({u:0,v}).x;
+  }
   function elevation(x, z) {
     const hillside = 1.15 * smooth((x + 27) / 22) * smooth((19 - z) / 13);
     const shore = Math.abs(x - creekX(z)) / creekWidth(z);
@@ -73,11 +70,13 @@ function createForestScenery(T, scene, image, forestMap) {
   const riverPositions = [];
   const riverUV = [];
   const riverIndices = [];
+  let distanceDownstream = 0;
   for (let i = 0; i <= 240; i++) {
-    const z = creekLine[0].z + i * .39;
+    const z = sourceZ + i * .39;
+    if (i) distanceDownstream += Math.hypot(.39, creekX(z) - creekX(z - .39));
     for (const side of [-1, 1]) {
       riverPositions.push(creekX(z) + side * creekWidth(z) * 1.22, waterY, z);
-      riverUV.push(side, z);
+      riverUV.push(side, distanceDownstream);
     }
     const j = i * 2;
     if (i) riverIndices.push(j - 2, j, j - 1, j - 1, j, j + 1);
@@ -88,16 +87,18 @@ function createForestScenery(T, scene, image, forestMap) {
   channel.setIndex(riverIndices);
   const water = new T.Mesh(channel, new T.ShaderMaterial({
     uniforms: {
+      flowTime: { value: 0 },
       deep: { value: new T.Color(0x648e8b) }, shallow: { value: new T.Color(0xa7b39c) },
       light: { value: new T.Color(0xe7cfa6) },
     },
     vertexShader: 'varying vec2 flow; varying vec3 spot; void main(){ flow=uv; spot=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: [
-      'uniform vec3 deep, shallow, light; varying vec2 flow; varying vec3 spot;',
+      'uniform float flowTime; uniform vec3 deep, shallow, light; varying vec2 flow; varying vec3 spot;',
       'void main(){',
       '  float edge=smoothstep(0.25,1.0,abs(flow.x));',
-      '  float ripple=sin(spot.z*6.5+sin(spot.x*2.7)+0.5*sin(spot.z*2.2));',
-      '  float glintMask=0.5+0.5*sin(spot.x*3.7+spot.z*0.72);',
+      '  float along=flow.y-flowTime*0.62;',
+      '  float ripple=sin(along*6.5+sin(flow.x*3.4)+0.5*sin(along*2.2));',
+      '  float glintMask=0.5+0.5*sin(flow.x*4.2+along*0.72);',
       '  vec3 c=mix(deep,shallow,0.15+0.68*edge+0.08*ripple);',
       '  c=mix(c,light,0.48*smoothstep(0.84,0.99,ripple)*smoothstep(0.39,0.88,glintMask));',
       '  gl_FragColor=vec4(c,1.0);',
@@ -148,7 +149,7 @@ function createForestScenery(T, scene, image, forestMap) {
     }
   }
   for (let i = 0; i < 135; i++) {
-    const z = creekLine[0].z + 1 + random() * 36, side = i % 2 ? 1 : -1;
+    const z = sourceZ + 1 + random() * 36, side = i % 2 ? 1 : -1;
     const x = creekX(z) + side * creekWidth(z) * (.78 + random() * .62);
     const r = .12 + random() * .35;
     stones.push([x, Math.max(waterY - .1, elevation(x, z)), z, r, r * .60, r * .83, random() * 6, .16, i % 2 ? 0xaaa189 : 0x827f6f]);
@@ -225,7 +226,10 @@ function createForestScenery(T, scene, image, forestMap) {
 
   return {
     elevation,
-    follow: (camera) => sky.position.copy(camera.position),
+    follow(camera, seconds) {
+      sky.position.copy(camera.position);
+      water.material.uniforms.flowTime.value = seconds;
+    },
     stone: swatch(.866, .273, .016, .050, 2, 2),
     roof: swatch(.913, .217, .044, .037, 3, 3),
     window: swatch(.966, .275, .014, .045),

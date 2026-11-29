@@ -301,7 +301,8 @@ function orchardPlot(side, column, row) {
     - across * .036 + (((column * 11 + row * 17) % 7) - 3) * .0019 * jitter;
   const baseWidth = 7.9 + 4.2 * depth - .99 * Math.min(expansion, 2) + ((column * 7 + row * 3) % 5) * .14;
   const width = side <= 7 ? baseWidth : Math.min(baseWidth * 7 / side, spread * 100 / (side - 1) * .85);
-  return { x, y, width };
+  const dryX = typeof orchardCreek === 'undefined' ? x : orchardCreek.dryPlot(x, y, column, spread / (side - 1));
+  return { x: dryX, y, width };
 }
 
 function makeForestTree({ day, task }, inspected, index, side) {

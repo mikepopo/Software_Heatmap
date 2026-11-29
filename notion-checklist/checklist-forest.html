@@ -6,10 +6,10 @@
 <meta name="color-scheme" content="light">
 <title>任务森林 · 每日清单</title>
 <link rel="stylesheet" href="checklist-widgets.css">
-<link rel="stylesheet" href="checklist-forest-walk.css?v=20261129-walk">
+<link rel="stylesheet" href="checklist-forest-walk.css?v=20261129-walk2">
 <script src="checklist-art.js" defer></script>
 <script src="checklist-widgets.js?v=20261129-walk" defer></script>
-<script src="checklist-forest-walk.js?v=20261129-walk" defer></script>
+<script src="checklist-forest-walk.js?v=20261129-walk2" defer></script>
 </head>
 <body data-panel="forest">
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -54,7 +54,7 @@
           <ul class="forest-trees" id="forest-trees" aria-label="种下的树，点击查看任务" hidden></ul>
         </div>
         <div class="forest-walk" id="forest-walk" hidden>
-          <canvas tabindex="0" aria-label="第一人称视角。WASD 移动，按住鼠标拖动或用方向键转动视角，E 互动，Esc 返回果园。" aria-describedby="forest-walk-controls"></canvas>
+          <canvas tabindex="0" aria-label="第一人称视角。方向键或 WASD 移动，按住鼠标拖动或用 IJKL 转动视角，E 互动，Esc 返回果园。" aria-describedby="forest-walk-controls"></canvas>
           <div class="forest-walk-top">
             <span id="forest-walk-place" class="forest-walk-label" role="status">木屋外</span>
             <button type="button" id="forest-walk-close">返回果园</button>
@@ -69,7 +69,7 @@
           </div>
           <button type="button" id="forest-walk-action" class="forest-walk-action" hidden></button>
           <p id="forest-walk-detail" class="forest-walk-detail" role="status" hidden></p>
-          <p id="forest-walk-controls" class="forest-walk-controls"><span>WASD 移动 · 拖动或方向键环顾 · E 互动</span></p>
+          <p id="forest-walk-controls" class="forest-walk-controls"><span>方向键 / WASD 移动 · 拖动 / IJKL 环顾 · E 互动</span></p>
         </div>
         <div class="forest-basebar" id="forest-basebar">
           <p class="forest-empty" id="forest-empty">完成一项任务，种下第一棵树。</p>

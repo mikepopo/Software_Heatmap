@@ -15,8 +15,8 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const keys = new Set();
   const touchKeys = new Map();
-  const moveKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
-  const lookKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+  const moveKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+  const lookKeys = new Set(['KeyI', 'KeyJ', 'KeyK', 'KeyL']);
   const coarsePointer = window.matchMedia('(any-pointer: coarse)');
 
   const doorZ = 2.65;
@@ -185,11 +185,11 @@
     const dt = Math.min((time - (lastTime ?? time)) / 1000, .15);
     lastTime = time;
     const touchHeld = [...touchKeys.values()];
-    const down = key => Number(keys.has(key) || touchHeld.includes(key));
-    world.yaw += (down('ArrowLeft') - down('ArrowRight')) * dt * 1.7;
-    world.pitch = clamp(world.pitch + (down('ArrowUp') - down('ArrowDown')) * dt * 1.2, -1.30, 1.30);
-    const forward = down('KeyW') - down('KeyS');
-    const right = down('KeyD') - down('KeyA');
+    const down = (key, alternate) => Number(keys.has(key) || keys.has(alternate) || touchHeld.includes(key));
+    world.yaw += (down('KeyJ') - down('KeyL')) * dt * 1.7;
+    world.pitch = clamp(world.pitch + (down('KeyI') - down('KeyK')) * dt * 1.2, -1.30, 1.30);
+    const forward = down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown');
+    const right = down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft');
     const length = Math.hypot(right, forward);
     let distance = 0;
     if (length && dt) {
@@ -217,9 +217,8 @@
     const location = isInside() ? '木屋里' : nearHouse ? '木屋外' : '任务森林';
     if (place.textContent !== location) place.textContent = location;
     const prompt = findPrompt();
-    const label = prompt ? prompt.label : '';
-    const caption = label && (coarsePointer.matches ? label : label + ' [E]');
-    if (action.textContent !== caption) action.textContent = caption;
+    const label = prompt?.label ?? '';
+    if (action.textContent !== label) action.textContent = label;
     action.hidden = !prompt;
     if (time >= inspectionUntil && !detail.hidden) detail.hidden = true;
     frame = requestAnimationFrame(render);
@@ -287,6 +286,12 @@
     }
   }
 
+  function updateTouchMode() {
+    panel.toggleAttribute('data-touch', coarsePointer.matches || navigator.maxTouchPoints > 0);
+  }
+
+  updateTouchMode();
+  coarsePointer.addEventListener('change', updateTouchMode);
   launch.hidden = false;
   launch.addEventListener('click', enter);
   close.addEventListener('click', leave);

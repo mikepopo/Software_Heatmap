@@ -117,9 +117,10 @@
 .forest-walk-move button { min-height: 34px; padding: 3px; font-size: 17px; }
 .forest-walk-move button:first-child { grid-column: 2; }
 .forest-walk-move button:nth-child(2) { grid-column: 1; }
-@media (any-pointer: coarse) {
-  .forest-walk-move { display: grid; }
-  .forest-walk-controls { display: none; }
-  .forest-walk-action { left: auto; right: 10px; bottom: 10px; transform: none; }
-  #forest-walk-close { min-height: 36px; }
+.forest-walk[data-touch] .forest-walk-move { display: grid; }
+.forest-walk[data-touch] .forest-walk-action { left: auto; right: 10px; bottom: 10px; transform: none; }
+.forest-walk[data-touch] #forest-walk-close { min-height: 36px; }
+
+@media (max-width: 590px) {
+  .forest-walk[data-touch] .forest-walk-controls { display: none; }
 }

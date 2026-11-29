@@ -6,8 +6,10 @@
 <meta name="color-scheme" content="light">
 <title>任务森林 · 每日清单</title>
 <link rel="stylesheet" href="checklist-widgets.css">
+<link rel="stylesheet" href="checklist-forest-walk.css?v=20261129-walk">
 <script src="checklist-art.js" defer></script>
-<script src="checklist-widgets.js" defer></script>
+<script src="checklist-widgets.js?v=20261129-walk" defer></script>
+<script src="checklist-forest-walk.js?v=20261129-walk" defer></script>
 </head>
 <body data-panel="forest">
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -35,6 +37,7 @@
       </div>
     </div>
     <div class="forest-counts">
+      <button class="button forest-walk-launch" type="button" id="forest-walk-open" aria-expanded="false" aria-controls="forest-walk" hidden>第一人称漫游</button>
       <span><span id="forest-date">今天</span> <strong id="forest-daily">0</strong> 棵</span>
       <span>累计 <strong id="forest-total">0</strong> 棵</span>
       <span id="forest-capacity" class="forest-capacity">当前果园 · 已种 0 / 25 棵</span>
@@ -49,6 +52,24 @@
           <img class="orchard-landscape" id="orchard-landscape" alt="暮色下的溪畔果园，远处有石屋和层叠的山丘" width="1504" height="846">
           <div class="forest-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <ul class="forest-trees" id="forest-trees" aria-label="种下的树，点击查看任务" hidden></ul>
+        </div>
+        <div class="forest-walk" id="forest-walk" hidden>
+          <canvas tabindex="0" aria-label="第一人称视角。WASD 移动，按住鼠标拖动或用方向键转动视角，E 互动，Esc 返回果园。" aria-describedby="forest-walk-controls"></canvas>
+          <div class="forest-walk-top">
+            <span id="forest-walk-place" class="forest-walk-label" role="status">木屋外</span>
+            <button type="button" id="forest-walk-close">返回果园</button>
+          </div>
+          <p id="forest-walk-status" class="forest-walk-status" role="status" hidden></p>
+          <div class="forest-walk-aim" aria-hidden="true"></div>
+          <div class="forest-walk-move" role="group" aria-label="移动">
+            <button type="button" data-walk-key="KeyW" aria-label="前进">↑</button>
+            <button type="button" data-walk-key="KeyA" aria-label="向左移动">←</button>
+            <button type="button" data-walk-key="KeyS" aria-label="后退">↓</button>
+            <button type="button" data-walk-key="KeyD" aria-label="向右移动">→</button>
+          </div>
+          <button type="button" id="forest-walk-action" class="forest-walk-action" hidden></button>
+          <p id="forest-walk-detail" class="forest-walk-detail" role="status" hidden></p>
+          <p id="forest-walk-controls" class="forest-walk-controls"><span>WASD 移动 · 拖动或方向键环顾 · E 互动</span></p>
         </div>
         <div class="forest-basebar" id="forest-basebar">
           <p class="forest-empty" id="forest-empty">完成一项任务，种下第一棵树。</p>

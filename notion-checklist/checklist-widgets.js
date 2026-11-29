@@ -320,6 +320,8 @@ function makeForestTree({ day, task }, inspected, index, side) {
   button.style.setProperty('--breeze-delay', (-index * .42) + 's');
   button.dataset.treeId = task.id;
   button.dataset.treeDay = day;
+  button.dataset.walkSlot = column + ',' + row;
+  button.dataset.walkSpecies = id;
   button.title = shortDate(day) + ' · ' + TREE_SPECIES[id].name + ' · ' + task.title;
   button.setAttribute('aria-label', button.title);
   button.setAttribute('aria-pressed', String(inspected?.day === day && inspected?.task.id === task.id));

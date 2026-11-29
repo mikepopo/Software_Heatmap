@@ -4,7 +4,8 @@
   const panel = document.getElementById('forest-walk');
   const launch = document.getElementById('forest-walk-open');
   const canvas = panel.querySelector('canvas');
-  const { stage, door } = forestMap;
+  const { stage, door, person } = forestMap;
+  const artwork = document.getElementById('orchard-landscape');
   const orchard = document.getElementById('forest-trees');
   const close = document.getElementById('forest-walk-close');
   const place = document.getElementById('forest-walk-place');
@@ -22,7 +23,6 @@
   const doorZ = door.z;
   const doorHalfWidth = .84;
   const radius = .23;
-  const eyeHeight = 1.63;
   const world = { ...forestMap.getPosition(), yaw: 0, pitch: 0 };
   let active = false;
   let starting = false;
@@ -229,6 +229,33 @@
     frame = requestAnimationFrame(render);
   }
 
+  function openingYaw() {
+    const towardHouse = Math.atan2(world.x, world.z - doorZ);
+    const nearby = forestMap.getTrees().map(tree => {
+      const { x, z } = forestMap.toWorld(tree);
+      return { dx: x - world.x, dz: z - world.z, width: forestMap.treeWidth(tree) };
+    }).filter(tree => Math.hypot(tree.dx, tree.dz) < 5.5);
+    let lowest = Infinity;
+    let best = towardHouse;
+    for (const offset of [0, .28, -.28, .54, -.54, .82, -.82, 1.11, -1.11]) {
+      const yaw = towardHouse + offset;
+      const sin = Math.sin(yaw);
+      const cos = Math.cos(yaw);
+      let score = Math.abs(offset) * .14;
+      for (const { dx, dz, width } of nearby) {
+        const depth = -sin * dx - cos * dz;
+        if (depth <= .02) continue;
+        const side = Math.abs(cos * dx - sin * dz);
+        score += Math.max(0, width * .55 + depth * .15 - side) / (width * Math.max(.3, depth));
+      }
+      if (score < lowest) {
+        lowest = score;
+        best = yaw;
+      }
+    }
+    return best;
+  }
+
   async function enter(throughDoor = false) {
     if (active) return leave();
     returnThroughDoor = throughDoor;
@@ -236,7 +263,7 @@
       Object.assign(world, { x: 0, z: doorZ - .8, yaw: 0, pitch: 0 });
     } else {
       Object.assign(world, forestMap.getPosition(), { pitch: 0 });
-      world.yaw = Math.atan2(world.x, world.z - doorZ);
+      world.yaw = openingYaw();
     }
     inspectionUntil = 0;
     active = true;
@@ -249,8 +276,11 @@
     if (starting) return;
     starting = true;
     try {
-      const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
-      engine = createScene(THREE, canvas, () => { lastDraw = undefined; });
+      const [THREE] = await Promise.all([
+        import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js'),
+        artwork.decode(),
+      ]);
+      engine = createScene(THREE, canvas, artwork, () => { lastDraw = undefined; });
       startFrame();
     } catch (error) {
       if (active) message('暂时无法打开漫游。请确认网络可用，且浏览器支持 WebGL 2。');
@@ -278,7 +308,7 @@
   new ResizeObserver(() => { sizeChanged = true; }).observe(panel);
 
   document.addEventListener('keydown', event => {
-    if (!active || !panel.contains(document.activeElement) || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || !active || !panel.contains(document.activeElement) || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.code === 'Escape') {
       event.preventDefault();
       leave();
@@ -332,13 +362,14 @@
   canvas.addEventListener('webglcontextrestored', startFrame);
 
 
-  function createScene(T, target, invalidate) {
+  function createScene(T, target, image, invalidate) {
     const renderer = new T.WebGLRenderer({ canvas: target, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
     renderer.outputColorSpace = T.SRGBColorSpace;
     const scene = new T.Scene();
-    scene.background = new T.Color(0xe9b383);
-    scene.fog = new T.FogExp2(0xe9b383, .023);
+    scene.background = new T.Color(0xe3b27f);
+    scene.fog = new T.FogExp2(0xe3b27f, .014);
+    const scenery = createForestScenery(T, scene, image, forestMap);
     const camera = new T.PerspectiveCamera(57, 1, .045, 190);
     camera.rotation.order = 'YXZ';
     scene.add(camera);
@@ -349,14 +380,13 @@
 
     const cube = new T.BoxGeometry(1, 1, 1);
     const round = new T.IcosahedronGeometry(1, 0);
-    const canopy = new T.IcosahedronGeometry(1, 1);
-    const disc = new T.CircleGeometry(1, 12);
     const cylinder = new T.CylinderGeometry(.74, 1, 1, 7);
     const materials = new Map();
     const grove = new T.Group();
     scene.add(grove);
 
     function surface(color, luminous = false) {
+      if (color?.isMaterial) return color;
       if (!materials.has(color)) {
         const material = luminous ? new T.MeshBasicMaterial({ color, fog: false })
           : new T.MeshLambertMaterial({ color, flatShading: true });
@@ -373,55 +403,10 @@
       return mesh;
     }
     const box = (color, x, y, z, sx, sy, sz, parent) => solid(cube, color, x, y, z, sx, sy, sz, parent);
-    const flat = (color, x, y, z, sx, sz) => {
-      const mesh = solid(disc, color, x, y, z, sx, sz, 1);
-      mesh.rotation.x = -Math.PI / 2;
-      return mesh;
-    };
     const random = (seed) => {
       const value = Math.sin(seed * 12.9898 + 3.137) * 43758.5453;
       return value - Math.floor(value);
     };
-
-    // Dusk sky and distant hills stay behind the walkable orchard.
-    const sky = new T.Mesh(new T.SphereGeometry(145, 30, 16),
-      new T.ShaderMaterial({
-        side: T.BackSide,
-        depthWrite: false,
-        uniforms: {
-          dusk: { value: new T.Color(0xf0b98b) },
-          zenith: { value: new T.Color(0x687d93) },
-          sun: { value: new T.Vector3(-.44, .14, -.89).normalize() },
-        },
-        vertexShader: 'varying vec3 direction; void main() { direction = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'varying vec3 direction; uniform vec3 dusk; uniform vec3 zenith; uniform vec3 sun; void main() { vec3 d = normalize(direction); float h = max(d.y, 0.0); float s = max(dot(d, sun), 0.0); vec3 c = mix(dusk, zenith, smoothstep(0.0, 0.72, h)); c = mix(c, vec3(1.0, 0.83, 0.60), 0.42 * pow(s, 15.0) + 0.50 * smoothstep(0.998, 0.999, s)); gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}',
-      }));
-    sky.renderOrder = -1;
-    scene.add(sky);
-    box(0x657d4b, 0, -.135, 0, 200, .25, 200);
-    for (let index = 0; index < 22; index++) {
-      const angle = index * Math.PI * 2 / 22;
-      solid(canopy, index % 2 ? 0x74856c : 0x687b68, Math.cos(angle) * 59, -.9, Math.sin(angle) * 59,
-        11 + random(index) * 12, 7 + random(index + 20) * 8, 12 + random(index + 40) * 6);
-    }
-    // The water and its bank give the player a fixed landmark to the west.
-    box(0x929262, -46.8, -.01, 26, 6.3, .03, 100);
-    box(0x648d84, -47.35, .007, 26, 4.7, .03, 100);
-    for (let index = 0; index < 32; index++) {
-      flat(index % 3 ? 0x86a89b : 0xa7bcaa, -45.35 - random(index) * 4, .024,
-        index * 2.8 - 16, .08 + random(index + 20) * .14, 0.7 + random(index + 40) * 1.2);
-    }
-    for (let index = 0; index < 13; index++) {
-      const z = 3.25 + index * .92;
-      flat(index % 3 === 0 ? 0xbca27b : 0xb29f75, -.11 * index ** 1.35, .007 + index * .0002, z, 1.08, 1.05);
-    }
-    for (let index = 0; index < 42; index++) {
-      const x = -39 + random(index + 100) * 43;
-      const z = random(index + 140) * 42 - 7;
-      if (z < 4 && Math.abs(x) < 4.5 || z < 15 && x > -1.3 && x < 3) continue;
-      flat(index % 3 ? 0x718850 : 0x586f46, x, .003, z, .45 + random(index + 90) * .95, .35 + random(index + 95) * 1.3);
-      if (index % 3 === 0) solid(round, 0x969988, x, .10, z, .26, .16, .22);
-    }
 
     buildCabin();
     const avatar = new T.Group();
@@ -439,14 +424,16 @@
     function buildCabin() {
       const cabin = new T.Group();
       scene.add(cabin);
-      const stone = 0xba936d;
+      cabin.position.y = scenery.elevation(0, doorZ);
+      const stone = new T.MeshLambertMaterial({ map: scenery.stone, color: 0xffedd9 });
+      const tiles = new T.MeshLambertMaterial({ map: scenery.roof, color: 0xffe6cb });
+      const windowLight = new T.MeshBasicMaterial({ map: scenery.window });
       const wood = 0x845139;
       const trim = 0x5a3b2c;
       const floor = 0xa47956;
       const beam = 0x654531;
       const plaster = 0xbda483;
       const wall = (color, x, y, z, width, height, depth) => box(color, x, y, z, width, height, depth, cabin);
-      flat(0x505f42, 0, .01, -.15, 4.55, 3.73);
       wall(0x8e8270, 0, .07, 0, 7.35, .17, 5.53);
       for (let index = 0; index < 16; index++) {
         wall(index % 3 ? floor : 0x947053, (index - 7.5) * .447, .15, 0, .433, .045, 5.28);
@@ -454,30 +441,43 @@
       wall(plaster, 0, 1.61, -2.65, 7.2, 3.15, .23);
       wall(plaster, -3.5, 1.61, 0, .23, 3.15, 5.3);
       wall(plaster, 3.5, 1.61, 0, .23, 3.15, 5.3);
+      wall(stone, 2.22, 1.61, doorZ, 2.76, 3.15, .24);
+      wall(stone, -2.22, .62, doorZ, 2.76, 1.23, .24);
+      wall(stone, -2.22, 2.72, doorZ, 2.76, .91, .24);
+      wall(stone, -1.16, 1.75, doorZ, .64, 1.10, .24);
+      wall(stone, -3.21, 1.75, doorZ, .78, 1.10, .24);
+      wall(trim, -2.12, 1.74, doorZ + .105, 1.53, 1.03, .16);
+      wall(windowLight, -2.12, 1.76, doorZ + .193, 1.32, .83, .02);
+      wall(trim, -2.12, 1.76, doorZ + .208, .055, .83, .035);
+      wall(trim, -2.12, 1.76, doorZ + .208, 1.32, .055, .035);
+      wall(0xb39a72, -2.12, 1.21, doorZ + .14, 1.61, .12, .27);
+      wall(trim, 3.65, 1.74, .06, .12, 1.17, 1.60);
+      wall(windowLight, 3.719, 1.76, .06, .02, .97, 1.39);
+      wall(trim, 3.735, 1.76, .06, .035, .97, .058);
+      wall(trim, 3.735, 1.76, .06, .035, .055, 1.39);
+      wall(0xb39a72, 3.65, 1.14, .06, .27, .12, 1.69);
+
+      const archSpring = .15 + door.height - doorHalfWidth;
+      const arch = new T.Shape();
+      arch.moveTo(-doorHalfWidth, archSpring);
+      arch.absarc(0, archSpring, doorHalfWidth, Math.PI, 0, true);
+      arch.lineTo(doorHalfWidth, 3.18);
+      arch.lineTo(-doorHalfWidth, 3.18);
+      arch.closePath();
+      const archGeometry = new T.ExtrudeGeometry(arch, { depth: .24, bevelEnabled: false, curveSegments: 16 });
+      solid(archGeometry, stone, 0, 0, doorZ - .12, 1, 1, 1, cabin);
       for (const side of [-1, 1]) {
-        wall(stone, side * 2.22, .61, doorZ, 2.76, 1.19, .24);
-        wall(stone, side * 2.22, 2.76, doorZ, 2.76, .85, .24);
-        wall(stone, side * 1.14, 1.775, doorZ, .6, 1.15, .24);
-        wall(stone, side * 3.22, 1.775, doorZ, .76, 1.15, .24);
-        wall(trim, side * 2.18, 1.19, doorZ + .13, 1.62, .115, .18);
-        wall(trim, side * 2.18, 2.35, doorZ + .13, 1.62, .115, .18);
-        for (const offset of [-.73, 0, .73]) {
-          wall(trim, side * 2.18 + offset, 1.77, doorZ + .12, .07, 1.15, .10);
-        }
-        wall(0x9b7950, side * 2.18, 1.77, doorZ + .12, 1.48, .07, .1);
-        wall(trim, side * .89, 1.22, doorZ + .04, .10, 2.43, .33);
-        for (const z of [-2.64, 2.64]) wall(beam, side * 3.51, 1.55, z, .24, 3.1, .24);
+        wall(0x9d7953, side * .90, archSpring / 2, doorZ + .11, .15, archSpring, .20);
       }
-      wall(stone, 0, 2.77, doorZ, 1.69, .82, .24);
-      wall(trim, 0, 2.42, doorZ + .04, 1.88, .14, .33);
+      for (let index = 0; index < 10; index++) {
+        const angle = (index + .5) * Math.PI / 10;
+        const trimStone = wall(index % 2 ? 0xa7865c : 0xb69a71, .91 * Math.cos(angle), archSpring + .91 * Math.sin(angle),
+          doorZ + .12, .28, .15, .19);
+        trimStone.rotation.z = angle + Math.PI / 2;
+      }
       wall(0xb5926a, 0, .08, 2.94, 2.05, .16, .65);
-      for (let index = 0; index < 9; index++) {
-        for (const side of [-1, 1]) {
-          wall(index % 3 ? stone : 0xa98260, side * 3.63, .19 + index * .34, 0, .04, .307, 5.32);
-          if (index < 3 || index > 6) wall(0x6b4433, side * 2.22, .22 + index * .33, 2.78, 2.76, .03, .02);
-        }
-        wall(stone, 0, .19 + index * .34, -2.78, 7.18, .31, .04);
-      }
+      for (const side of [-1, 1]) wall(stone, side * 3.63, 1.61, 0, .043, 3.15, 5.32);
+      wall(stone, 0, 1.61, -2.78, 7.18, 3.15, .043);
       // Open door is folded against the inside wall, leaving the threshold walkable.
       wall(wood, 1.64, 1.26, 2.44, 1.47, 2.19, .094);
       for (let index = 0; index < 5; index++) wall(trim, .99 + index * .282, 1.26, 2.38, .027, 2.1, .024);
@@ -492,16 +492,15 @@
       solid(gable, stone, 0, 0, 2.66, 1, 1, 1, cabin).material.side = T.DoubleSide;
       solid(gable, stone, 0, 0, -2.66, 1, 1, 1, cabin);
       for (const side of [-1, 1]) {
-        const roof = wall(0x83573e, side * 2.05, 3.93, 0, 4.51, .19, 6.55);
+        const roof = wall(tiles, side * 2.05, 3.93, 0, 4.51, .19, 6.55);
         roof.rotation.z = -side * .43;
-        for (let index = 0; index < 7; index++) {
-          const x = .27 + index * .56;
-          wall(index % 2 ? 0x9b694a : 0x79543e, side * x, 4.89 - x * .459, 0, .062, .07, 6.57);
-        }
       }
       wall(0x795139, 0, 4.92, 0, .22, .13, 6.61);
-      wall(0x807061, -2.26, 4.32, -.91, .61, 1.40, .57);
-      wall(0x5d574b, -2.26, 5.04, -.91, .74, .13, .70);
+      wall(trim, -.18, 3.69, doorZ + .029, .70, .80, .12);
+      wall(windowLight, -.18, 3.69, doorZ + .099, .49, .60, .025);
+      wall(trim, -.18, 3.69, doorZ + .12, .054, .60, .025);
+      wall(stone, 2.24, 4.32, -.91, .61, 1.40, .57);
+      wall(0x8c6752, 2.24, 5.04, -.91, .74, .13, .70);
       for (const z of [-1.82, 0, 1.82]) wall(beam, 0, 3.10, z, 7.05, .21, .16);
 
       // A bed, a reading table and a rug make the cabin usable at eye level.
@@ -532,11 +531,6 @@
       const warmth = new T.PointLight(0xffb865, 4, 7, 1.45);
       warmth.position.set(2.65, 1.53, -1.49);
       cabin.add(warmth);
-      const porch = new T.PointLight(0xffcb8d, 4.5, 6, 1.6);
-      porch.position.set(0, 2.68, 3.17);
-      cabin.add(porch);
-      wall(trim, 0, 2.79, 2.90, .28, .12, .28);
-      solid(cylinder, 0xffd5a4, 0, 2.64, 2.94, .095, .21, .095, cabin, true);
     }
 
     const textures = new T.TextureLoader();
@@ -565,9 +559,9 @@
       for (const tree of taskTrees) {
         const { material, ready } = materialFor(tree);
         const sprite = new T.Sprite(material);
-        const width = tree.width * 31;
+        const width = forestMap.treeWidth(tree);
         sprite.center.set(.5, .11);
-        sprite.position.set(tree.x, .01, tree.z);
+        sprite.position.set(tree.x, scenery.elevation(tree.x, tree.z) + .01, tree.z);
         sprite.scale.set(width, width * 76 / 72, 1);
         sprite.visible = ready;
         grove.add(sprite);
@@ -586,10 +580,11 @@
         renderer.setSize(width, height, false);
       },
       draw(player, sway) {
-        camera.position.set(player.x, eyeHeight + (isInside() ? .15 : 0) + sway * .025, player.z);
+        const ground = scenery.elevation(player.x, player.z);
+        camera.position.set(player.x, ground + person.eye + (isInside() ? .15 : 0) + sway * .025, player.z);
         camera.rotation.set(player.pitch, player.yaw, 0);
         avatar.position.set(sway * .013, sway * .031, 0);
-        sky.position.copy(camera.position);
+        scenery.follow(camera);
         renderer.render(scene, camera);
       },
     };

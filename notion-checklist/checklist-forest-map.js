@@ -6,7 +6,9 @@ const forestMap = (() => {
   const player = document.getElementById('forest-player');
   const house = document.getElementById('forest-house');
   const help = document.getElementById('forest-map-help');
-  const door = { u: .903, v: .365, z: 2.65 };
+  const door = { u: .903, v: .365, z: 2.65, height: 2.42 };
+  const person = { height: 1.76, eye: 1.63 };
+  const paintedDoorHeight = .063;
   const spawn = { u: .515, v: .87 };
   const position = { ...spawn };
   const aspect = 16 / 9;
@@ -49,6 +51,11 @@ const forestMap = (() => {
     return { x: (u - door.u) * scaleX, z: door.z + (v - door.v) * scaleZ };
   }
 
+  // Heights in both views use the painted doorway as their reference.
+  function metresToImageHeight(v) {
+    return (paintedDoorHeight / door.height) * (1 + 1.55 * (v - door.v));
+  }
+
   function fromWorld({ x, z }) {
     return { u: door.u + x / scaleX, v: door.v + (z - door.z) / scaleZ };
   }
@@ -61,7 +68,7 @@ const forestMap = (() => {
     player.style.setProperty('--walker-x', (position.u * 100).toFixed(3) + '%');
     player.style.setProperty('--walker-y', (position.v * 100).toFixed(3) + '%');
     player.style.setProperty('--walker-depth', Math.round(position.v * 1000) + 1);
-    player.style.setProperty('--walker-scale', (.44 + Math.min(.64, (position.v - .34) * 1.01)).toFixed(3));
+    player.style.setProperty('--walker-height', (person.height * metresToImageHeight(position.v) * 100).toFixed(3) + '%');
     player.style.setProperty('--walker-face', facing);
     player.toggleAttribute('data-moving', moving);
     house.toggleAttribute('data-near', nearHouse());
@@ -175,7 +182,10 @@ const forestMap = (() => {
   return {
     stage,
     door,
+    person,
     toWorld,
+    fromWorld,
+    treeWidth: tree => tree.width * aspect / metresToImageHeight(tree.v),
     getPosition: () => toWorld(position),
     getTrees: () => trees,
     showPerspective() {

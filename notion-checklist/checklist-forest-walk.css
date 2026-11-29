@@ -22,14 +22,13 @@
   left: var(--walker-x);
   top: var(--walker-y);
   z-index: var(--walker-depth);
-  width: clamp(21px, 4cqw, 38px);
+  height: var(--walker-height);
   aspect-ratio: .67;
   padding: 0;
   border: 0;
   border-radius: 42%;
   background: transparent;
-  transform-origin: 50% 100%;
-  transform: translate(-50%, -97%) scale(var(--walker-scale, 1));
+  transform: translate(-50%, -97%);
   cursor: pointer;
   touch-action: manipulation;
 }

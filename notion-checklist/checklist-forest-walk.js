@@ -229,33 +229,6 @@
     frame = requestAnimationFrame(render);
   }
 
-  function openingYaw() {
-    const towardHouse = Math.atan2(world.x, world.z - doorZ);
-    const nearby = forestMap.getTrees().map(tree => {
-      const { x, z } = forestMap.toWorld(tree);
-      return { dx: x - world.x, dz: z - world.z, width: forestMap.treeWidth(tree) };
-    }).filter(tree => Math.hypot(tree.dx, tree.dz) < 5.5);
-    let lowest = Infinity;
-    let best = towardHouse;
-    for (const offset of [0, .28, -.28, .54, -.54, .82, -.82, 1.11, -1.11]) {
-      const yaw = towardHouse + offset;
-      const sin = Math.sin(yaw);
-      const cos = Math.cos(yaw);
-      let score = Math.abs(offset) * .14;
-      for (const { dx, dz, width } of nearby) {
-        const depth = -sin * dx - cos * dz;
-        if (depth <= .02) continue;
-        const side = Math.abs(cos * dx - sin * dz);
-        score += Math.max(0, width * .55 + depth * .15 - side) / (width * Math.max(.3, depth));
-      }
-      if (score < lowest) {
-        lowest = score;
-        best = yaw;
-      }
-    }
-    return best;
-  }
-
   async function enter(throughDoor = false) {
     if (active) return leave();
     returnThroughDoor = throughDoor;
@@ -263,7 +236,7 @@
       Object.assign(world, { x: 0, z: doorZ - .8, yaw: 0, pitch: 0 });
     } else {
       Object.assign(world, forestMap.getPosition(), { pitch: 0 });
-      world.yaw = openingYaw();
+      world.yaw = 0; // Face the painted horizon with the stream on the left.
     }
     inspectionUntil = 0;
     active = true;
@@ -533,6 +506,8 @@
       cabin.add(warmth);
     }
 
+    const treePlane = new T.PlaneGeometry(1, 1);
+    treePlane.translate(0, .39, 0); // Match the orchard image's 89% foot anchor.
     const textures = new T.TextureLoader();
     const treeMaterials = new Map();
 
@@ -548,7 +523,7 @@
         });
         texture.colorSpace = T.SRGBColorSpace;
         texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-        entry.material = new T.SpriteMaterial({ map: texture, alphaTest: .15, transparent: false });
+        entry.material = new T.MeshBasicMaterial({ map: texture, alphaTest: .065, side: T.DoubleSide, fog: false });
         treeMaterials.set(tree.species, entry);
       }
       return treeMaterials.get(tree.species);
@@ -558,9 +533,9 @@
       grove.clear();
       for (const tree of taskTrees) {
         const { material, ready } = materialFor(tree);
-        const sprite = new T.Sprite(material);
+        const sprite = new T.Mesh(treePlane, material);
         const width = forestMap.treeWidth(tree);
-        sprite.center.set(.5, .11);
+        sprite.userData.taskId = tree.id;
         sprite.position.set(tree.x, scenery.elevation(tree.x, tree.z) + .01, tree.z);
         sprite.scale.set(width, width * 76 / 72, 1);
         sprite.visible = ready;
@@ -584,6 +559,7 @@
         camera.position.set(player.x, ground + person.eye + (isInside() ? .15 : 0) + sway * .025, player.z);
         camera.rotation.set(player.pitch, player.yaw, 0);
         avatar.position.set(sway * .013, sway * .031, 0);
+        for (const tree of grove.children) tree.rotation.y = player.yaw;
         scenery.follow(camera);
         renderer.render(scene, camera);
       },

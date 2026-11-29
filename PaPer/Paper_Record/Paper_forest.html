@@ -2,124 +2,137 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>论文森林</title>
+<link rel="stylesheet" href="../../notion-checklist/checklist-widgets.css">
+<link rel="stylesheet" href="../../notion-checklist/checklist-forest-walk.css?v=20261129-perspective">
 <style>
-:root{color-scheme:light dark;--ink:#2f3d52;--strong:#273245;--muted:#5d6b7f;--line:#dce4ef;--surface:#fff;--accent:#0f766e;--tint:#edf6f2;--tab:#f2f5f4;--wood:#f4eee2}
-@media(prefers-color-scheme:dark){:root{--ink:#d8dee9;--strong:#f2f5f8;--muted:#a3afc0;--line:#354255;--surface:#181d25;--accent:#5cc3b6;--tint:#213e38;--tab:#26322f;--wood:#28362e}}
-*{box-sizing:border-box}
-html,body{margin:0;background:transparent;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-button,select,a{font:inherit}
-button{cursor:pointer}
-button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-[hidden]{display:none!important}
-.card{padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px #1f2d3d0a;overflow:hidden}
-.top{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
-.heading{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-h1{margin:0;color:var(--strong);font-size:18px;font-weight:800;letter-spacing:.2px}
-.count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.count strong{color:var(--accent);font-size:15px;font-weight:750}
-.tools{display:flex;align-items:center;gap:7px}
-.segment{display:flex;gap:3px;padding:3px;background:var(--tab);border-radius:8px}
-.segment button,.refresh{padding:5px 10px;border:0;border-radius:6px;background:transparent;font-size:12px;color:var(--muted);line-height:1.3}
-.segment button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px #1f2d3d12;font-weight:650}
-.refresh{border:1px solid var(--line);background:var(--surface)}
-.refresh:disabled{cursor:wait;opacity:.65}
-.subbar{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:10px 0 8px;flex-wrap:wrap}
-.tabs{display:flex;gap:12px}
-.tabs button{padding:3px 0;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-size:12px}
-.tabs button[aria-pressed="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:650}
-.scope{font-size:12px;color:var(--muted)}
-.land{overflow:hidden;border-radius:10px;background:#223d34}
-.stage{position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;overflow:hidden}
-.landscape{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:fill;filter:saturate(.83) brightness(.91)}
-.stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1500;background:linear-gradient(180deg,#193c342a,transparent 38%,#203a3110)}
-.trees{list-style:none;margin:0;padding:0;position:absolute;inset:0}
-.plot{position:absolute;inset:0;pointer-events:none}
-.tree{position:absolute;left:var(--x);top:var(--y);width:var(--width);aspect-ratio:72/76;z-index:var(--depth);transform:translate(-50%,-87%);border:0;padding:0;background:transparent;pointer-events:auto;border-radius:38%}
-.tree::before{content:"";position:absolute;left:22%;right:22%;height:9%;bottom:6%;border-radius:50%;background:#182d2559;filter:blur(2px)}
-.tree img{position:relative;display:block;width:100%;height:100%;object-fit:contain;transform-origin:50% 88%;animation:breeze 7s var(--delay) ease-in-out infinite}
-.tree:hover img,.tree[aria-pressed="true"] img{filter:drop-shadow(0 0 4px #fff2c4)}
-.tree.growing img{animation:grow .75s cubic-bezier(.2,.75,.35,1) both}
-@keyframes breeze{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
-@keyframes grow{from{opacity:0;transform:scale(.12) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
-.empty{position:absolute;left:50%;top:65%;transform:translate(-50%,-50%);z-index:1600;margin:0;padding:9px 14px;border:1px solid #d9e8ce52;border-radius:10px;background:#1c392ce6;color:#f5f1de;text-align:center;font-size:12px;line-height:1.7;max-width:85%;width:max-content;box-shadow:0 3px 16px #152b2b30}
-.empty span{display:block;font-size:19px;margin-bottom:2px}
-.basebar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;background:var(--wood);font-size:12px}
-.detail{margin:0;flex:1;min-width:130px;line-height:1.6;overflow-wrap:anywhere;color:var(--ink)}
-.detail a{color:var(--accent);text-underline-offset:3px}
-.pages{display:flex;align-items:center;gap:5px;margin-left:auto}
-.pages button,.pages select{min-height:27px;padding:3px 7px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:var(--surface);font-size:12px}
-.pages button:disabled{cursor:default;opacity:.4}
-.guide{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.species{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px 5px 8px;border:1px solid var(--line);border-radius:9px;background:var(--tint);text-align:center}
-.species img{width:64px;height:65px;object-fit:contain}
-.species strong{font-size:12px;color:var(--strong);margin:3px 0 4px}
-.species small{font-size:11px;color:var(--muted)}
-.species.locked{background:var(--tab)}
-.species.locked img{filter:grayscale(1);opacity:.35}
-.milestone{margin:10px 0 0;font-size:12px;color:var(--muted)}
-.progress{display:block;width:100%;height:5px;margin-top:7px;accent-color:var(--accent)}
-.status{margin:9px 0 0;font-size:12px;line-height:1.6;color:#a54d30}
-noscript p{margin:8px 0;font-size:12px}
-@media(min-width:900px){.forest-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:0;align-items:stretch}.tabs{display:none}#forest-view,#guide-view,#forest-view[hidden],#guide-view[hidden]{display:grid!important;grid-template-rows:subgrid;grid-row:span 2;min-width:0}.stage{height:100%;align-self:stretch}.guide{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:6px;min-height:0}.guide-footer{align-self:end;padding-bottom:2px}.species{padding:6px 4px}.species img{width:48px;height:49px}.milestone{margin-top:8px}}
-@media(max-width:560px){.card{padding:10px}.heading{gap:7px}.tools{margin-left:auto}.segment button,.refresh{padding:5px 8px}.guide{grid-template-columns:repeat(3,minmax(0,1fr))}.stage{min-height:185px}.empty{padding:6px 9px;font-size:11px}.count{font-size:11px}.count strong{font-size:13px}}
-@media(max-width:350px){.heading{width:100%;justify-content:space-between}.tools{width:100%;justify-content:space-between}.guide{grid-template-columns:repeat(2,minmax(0,1fr))}.species img{width:54px;height:54px}}
-@media(prefers-reduced-motion:reduce){.tree img,.tree.growing img{animation:none}}
+/* Forest-only stacked layout: preserve the original artwork/map coordinate system. */
+body[data-panel="forest"] main.shell { grid-template-columns: minmax(0, 1fr); }
+#forest .forest-content { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+#forest .forest-tabs { display: none; }
+#forest .forest-content .forest-land,
+#forest .forest-content .forest-guide { display: block; width: 100%; max-width: none; min-width: 0; }
+#forest .forest-stage { aspect-ratio: 16 / 9; }
+#forest .forest-guide-header h3 { display: block; }
+#forest .species-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; }
+#forest .species-tile { padding-inline: 2px; }
+@media (max-width: 879px) {
+  #forest .species-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 549px) {
+  #forest .species-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 319px) {
+  #forest .species-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+#forest .forest-detail a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+#forest .forest-periods { flex-wrap: wrap; }
 </style>
-<script src="../Paper_data.js?v=reading-v3"></script>
+<script src="../../notion-checklist/checklist-art.js" defer></script>
+<script src="../../notion-checklist/checklist-forest-creek.js?v=20261129-flow" defer></script>
+<script src="../Paper_data.js?v=reading-v3" defer></script>
+<script src="../../notion-checklist/checklist-forest-map.js?v=20261129-perspective" defer></script>
+<script src="../../notion-checklist/checklist-forest-daylight.js?v=20261129-daynight" defer></script>
+<script src="../../notion-checklist/checklist-forest-scenery.js?v=20261129-daynight" defer></script>
+<script src="../../notion-checklist/checklist-forest-walk.js?v=20261129-flow" defer></script>
 </head>
-<body>
-<main class="card" aria-labelledby="title">
-  <div class="top">
-    <div class="heading"><h1 id="title">🌲 论文森林</h1><span class="count">累计 <strong id="total">—</strong> 棵 · 本月 <strong id="month-total">—</strong> 棵</span></div>
-    <div class="tools">
-      <div class="segment" role="group" aria-label="森林显示范围">
-        <button type="button" data-range="all" aria-pressed="true">全部</button>
-        <button type="button" data-range="month" aria-pressed="false">本月</button>
-        <button type="button" data-range="year" aria-pressed="false">今年</button>
+<body data-panel="forest">
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-brand" viewBox="0 0 24 24"><path d="m3 7 2 2 4-4m3 2h8M3 15l2 2 4-4m3 2h8"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-backup" viewBox="0 0 24 24"><path d="M12 4v10m-4-4 4 4 4-4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-checklist" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="m8 10 1.5 1.5 3-3M13 11h3m-8 5h8"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c2-6 6-9 12-12M6 16c-2-6 3-10 13-11 0 9-4 14-11 13"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="m5 16-1 4 4-1L19 8l-3-3L5 16Zm9-9 3 3"/></symbol>
+  <symbol id="i-analytics" viewBox="0 0 24 24"><path d="M4 19h16M6 15l4-4 4 2 4-6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14m-9-3h4m-7 3 1 12h8l1-12m-7 3v6m4-6v6"/></symbol>
+</svg>
+<main class="shell">
+  <noscript><p class="warning">请在支持 JavaScript 的浏览器中打开。</p></noscript>
+  <p class="warning" id="storage-warning" role="alert" hidden></p>
+  <section id="forest" class="card forest-card" aria-labelledby="forest-heading">
+    <div class="card-header">
+      <div class="card-heading"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg></span><h2 id="forest-heading">论文森林</h2></div>
+      <div class="forest-periods" role="group" aria-label="森林显示范围">
+        <button type="button" data-forest-range="all" aria-pressed="true">全部</button>
+        <button type="button" data-forest-range="day" aria-pressed="false">当天</button>
+        <button type="button" data-forest-range="month" aria-pressed="false">当月</button>
+        <button type="button" data-forest-range="year" aria-pressed="false">当年</button>
+      <button type="button" id="refresh" title="刷新论文记录">刷新</button>
       </div>
-      <button class="refresh" id="refresh" type="button">刷新</button>
     </div>
-  </div>
-  <div class="subbar">
-    <div class="tabs" role="group" aria-label="森林内容">
-      <button type="button" data-view="forest" aria-pressed="true">森林</button>
-      <button type="button" data-view="guide" aria-pressed="false">树种图鉴</button>
+    <div class="forest-counts">
+      <span><span id="forest-date">全部论文</span> <strong id="forest-daily">0</strong> 棵</span>
+      <span>累计 <strong id="forest-total">0</strong> 棵</span>
+      <span>本月 <strong id="month-total">0</strong> 棵</span>
+      <span id="forest-capacity" class="forest-capacity">当前果园 · 已种 0 / 25 棵</span>
     </div>
-    <span class="scope" id="scope" aria-live="polite">正在读取论文书架…</span>
-  </div>
-  <div class="forest-layout">
-  <section class="land" id="forest-view" aria-label="论文森林">
-    <div class="stage">
-      <img class="landscape" id="landscape" alt="暮色溪畔的林地，远处是石屋和层叠山丘" width="1504" height="846">
-      <ul class="trees" id="trees" aria-label="已读论文种下的树"></ul>
-      <p class="empty" id="empty" hidden><span aria-hidden="true">🌱</span><span id="empty-text">读完第一篇论文，让森林开始生长</span></p>
+    <div class="forest-tabs" role="group" aria-label="森林内容">
+      <button class="button" type="button" data-forest-tab="orchard" aria-pressed="true">果园</button>
+      <button class="button" type="button" data-forest-tab="guide" aria-pressed="false">树种图鉴</button>
     </div>
-    <div class="basebar">
-      <p class="detail" id="detail">每读完一篇论文，种下一棵树。</p>
-      <div class="pages" id="pages" hidden>
-        <button type="button" id="previous" aria-label="上一片森林">‹</button>
-        <select id="page-select" aria-label="选择森林"></select>
-        <button type="button" id="next" aria-label="下一片森林">›</button>
+    <div class="forest-content" data-forest-view="orchard">
+      <div class="forest-land" id="forest-land">
+        <div class="forest-stage" id="forest-stage" tabindex="0" aria-label="果园。方向键或 WASD 移动小人，靠近木屋后按 E 进门。">
+          <img class="orchard-landscape" id="orchard-landscape" alt="随时间变化的溪畔果园，远处有石屋和层叠的山丘" width="1504" height="846">
+          <canvas id="forest-creek-glints" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+          <div class="forest-motes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <ul class="forest-trees" id="forest-trees" aria-label="种下的树，点击查看论文" hidden></ul>
+          <button class="forest-player" id="forest-player" type="button" title="控制小人" aria-label="控制小人" hidden>
+            <span class="forest-player-figure" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </button>
+          <button class="forest-house" id="forest-house" type="button" title="进入木屋" aria-label="进入木屋" hidden><span>进屋</span></button>
+          <p class="forest-map-help" id="forest-map-help" hidden>点小人后用方向键 · 点击木屋进门</p>
+          <div class="forest-walk" id="forest-walk" hidden>
+            <canvas tabindex="0" aria-label="第一人称视角。方向键或 WASD 移动，按住鼠标拖动或用 IJKL 转动视角，E 互动，Esc 返回原画。" aria-describedby="forest-walk-controls"></canvas>
+            <div class="forest-walk-top">
+              <span id="forest-walk-place" class="forest-walk-label" role="status">木屋外</span>
+              <button type="button" id="forest-walk-close">返回原画</button>
+            </div>
+            <p id="forest-walk-status" class="forest-walk-status" role="status" hidden></p>
+            <div class="forest-walk-aim" aria-hidden="true"></div>
+            <div class="forest-walk-move" role="group" aria-label="移动">
+              <button type="button" data-walk-key="KeyW" aria-label="前进">↑</button>
+              <button type="button" data-walk-key="KeyA" aria-label="向左移动">←</button>
+              <button type="button" data-walk-key="KeyS" aria-label="后退">↓</button>
+              <button type="button" data-walk-key="KeyD" aria-label="向右移动">→</button>
+            </div>
+            <button type="button" id="forest-walk-action" class="forest-walk-action" hidden></button>
+            <p id="forest-walk-detail" class="forest-walk-detail" role="status" hidden></p>
+            <p id="forest-walk-controls" class="forest-walk-controls"><span>方向键 / WASD 移动 · 拖动 / IJKL 环顾 · E 互动</span></p>
+          </div>
+        </div>
+        <div class="forest-basebar" id="forest-basebar">
+          <button class="button forest-walk-launch" type="button" id="forest-walk-open" aria-expanded="false" aria-controls="forest-walk" hidden>第一人称</button>
+          <p class="forest-empty" id="forest-empty">读完第一篇论文，让森林开始生长。</p>
+          <p class="forest-detail" id="forest-detail" aria-live="polite" hidden></p>
+          <div class="forest-pages" id="forest-pages" aria-label="果园分页" hidden>
+            <button type="button" class="icon-button" id="forest-prev-page" aria-label="上一片果园"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <select class="forest-page-select" id="forest-page-select" aria-label="跳转果园"></select>
+            <button type="button" class="icon-button" id="forest-next-page" aria-label="下一片果园"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="forest-guide">
+        <div class="forest-guide-header"><h3>树种图鉴</h3><span id="forest-guide-count" class="forest-guide-count"></span></div>
+        <p class="forest-guide-note">每读完一篇论文，自动种下已解锁的树种。</p>
+        <div class="species-grid" id="forest-species"></div>
+        <p class="forest-milestone" id="forest-milestone"></p>
+        <progress class="forest-progress" id="forest-progress" aria-label="下一个树种的解锁进度" hidden></progress>
       </div>
     </div>
   </section>
-  <section id="guide-view" aria-label="树种图鉴" hidden>
-    <div class="guide" id="guide"></div>
-    <div class="guide-footer">
-    <p class="milestone" id="milestone"></p>
-    <progress class="progress" id="progress" aria-label="下一个树种的解锁进度" hidden></progress>
-    </div>
-  </section>
-  </div>
-  <p class="status" id="status" role="alert" hidden></p>
-  <noscript><p>请在支持 JavaScript 的浏览器中打开。</p></noscript>
 </main>
-<script src="Paper_forest_art.js"></script>
+<div class="sr-only" id="announce" role="status"></div>
+
 <script>
+document.addEventListener("DOMContentLoaded", () => {
 "use strict";
+
 
 const byId = id => document.getElementById(id);
 const SHELF_URL = new URL("../Paper_shelf.html", location.href);
@@ -202,7 +215,7 @@ function readPapers(entries) {
 function visiblePapers() {
   const date = today();
   const prefix = range === "month" ? date.slice(0, 7) : date.slice(0, 4);
-  return papers.filter(paper => range === "all" || paper.date.startsWith(prefix))
+  return papers.filter(paper => range === "all" || (range === "day" ? paper.date === date : paper.date.startsWith(prefix)))
     .sort((a, b) => a.date.localeCompare(b.date) || a.index - b.index);
 }
 
@@ -219,13 +232,16 @@ function plotPosition(side, column, row) {
   const y = farEdge + depth * (.89 - farEdge)
     - across * .036 + (((column * 11 + row * 17) % 7) - 3) * .0019;
   const width = 7.9 + 4.2 * depth - .99 * expansion + ((column * 7 + row * 3) % 5) * .14;
-  return { x, y, width };
+  const dryX = typeof orchardCreek === "undefined" ? x : orchardCreek.dryPlot(x, y, column, spread / (side - 1));
+  return { x: dryX, y, width };
 }
 
 function updateDetail() {
-  const detail = byId("detail");
+  const detail = byId("forest-detail");
   const paper = visiblePapers().find(item => item.key === inspected);
   detail.replaceChildren();
+  detail.hidden = !paper;
+  byId("forest-empty").hidden = !!paper;
   if (!paper) {
     inspected = null;
     detail.textContent = "每读完一篇论文，种下一棵树。";
@@ -248,11 +264,13 @@ function renderGuide() {
   const tiles = SPECIES.map(species => {
     const unlocked = papers.length >= species.goal;
     const tile = document.createElement("div");
-    tile.className = "species" + (unlocked ? "" : " locked");
+    tile.className = "species-tile " + (unlocked ? "is-unlocked" : "is-locked");
+    tile.dataset.species = species.id;
     const image = document.createElement("img");
     image.src = TREE_SPRITES[species.id];
     image.alt = "";
-    const title = document.createElement("strong");
+    image.className = "tree-art";
+    const title = document.createElement("span");
     title.textContent = species.name;
     const status = document.createElement("small");
     status.textContent = unlocked
@@ -261,12 +279,13 @@ function renderGuide() {
     tile.append(image, title, status);
     return tile;
   });
-  byId("guide").replaceChildren(...tiles);
+  byId("forest-species").replaceChildren(...tiles);
+  byId("forest-guide-count").textContent = "已解锁 " + SPECIES.filter(s => papers.length >= s.goal).length + " / " + SPECIES.length;
   const next = SPECIES.find(species => species.goal > papers.length);
-  byId("milestone").textContent = next
+  byId("forest-milestone").textContent = next
     ? "再读 " + (next.goal - papers.length) + " 篇，解锁" + next.name
     : "已解锁全部树种";
-  const progress = byId("progress");
+  const progress = byId("forest-progress");
   progress.hidden = !next;
   if (next) {
     progress.max = next.goal;
@@ -280,36 +299,42 @@ function render() {
   page = Math.min(page, pageCount - 1);
   const group = visible.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const side = Math.min(7, Math.max(5, Math.ceil(Math.sqrt(group.length))));
-  byId("total").textContent = String(papers.length);
+  byId("forest-total").textContent = String(papers.length);
   byId("month-total").textContent = String(papers.filter(paper => paper.date.startsWith(today().slice(0, 7))).length);
-  const labels = { all: "全部论文", month: today().slice(0, 7).replace("-", " 年 ") + " 月", year: today().slice(0, 4) + " 年" };
-  byId("scope").textContent = labels[range] + " · " + visible.length + " 棵";
+  const labels = { day: "今天", all: "全部论文", month: today().slice(0, 7).replace("-", " 年 ") + " 月", year: today().slice(0, 4) + " 年" };
+  byId("forest-date").textContent = labels[range];
+  byId("forest-daily").textContent = String(visible.length);
+  byId("forest-capacity").textContent = "当前果园 · 已种 " + group.length + " / " + side ** 2 + " 棵 · " + side + "×" + side + " 林地";
   const focusedKey = document.activeElement?.dataset?.paperKey;
   const trees = group.map((paper, index) => {
     const item = document.createElement("li");
-    item.className = "plot";
+    item.className = "forest-plot";
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "tree" + (growingKeys.has(paper.key) ? " growing" : "");
+    button.className = "forest-tree" + (growingKeys.has(paper.key) ? " tree-growing" : "");
+    button.dataset.treeDay = paper.date || "undated";
+    button.dataset.treeId = String(paper.index);
+    button.dataset.walkSpecies = paper.species.id;
     button.dataset.paperKey = paper.key;
     const [column, row] = slots[index];
     const position = plotPosition(side, column, row);
-    button.style.setProperty("--x", position.x * 100 + "%");
-    button.style.setProperty("--y", position.y * 100 + "%");
-    button.style.setProperty("--width", position.width + "%");
-    button.style.setProperty("--depth", String(Math.round(position.y * 1000)));
-    button.style.setProperty("--delay", -index * .42 + "s");
+    button.style.setProperty("--tree-x", position.x * 100 + "%");
+    button.style.setProperty("--tree-y", position.y * 100 + "%");
+    button.style.setProperty("--tree-width", position.width + "%");
+    button.style.setProperty("--tree-depth", String(Math.round(position.y * 1000)));
+    button.style.setProperty("--breeze-delay", -index * .42 + "s");
     button.title = (paper.date || "未填写日期") + " · " + paper.species.name + " · " + paper.title;
     button.setAttribute("aria-label", button.title);
     button.setAttribute("aria-pressed", String(inspected === paper.key));
     const image = document.createElement("img");
     image.src = TREE_SPRITES[paper.species.id];
     image.alt = "";
+    image.className = "tree-art";
     image.draggable = false;
     button.append(image);
     button.addEventListener("click", () => {
       inspected = inspected === paper.key ? null : paper.key;
-      byId("trees").querySelectorAll("button").forEach(tree => {
+      byId("forest-trees").querySelectorAll("button").forEach(tree => {
         tree.setAttribute("aria-pressed", String(tree.dataset.paperKey === inspected));
       });
       updateDetail();
@@ -317,26 +342,24 @@ function render() {
     item.append(button);
     return item;
   });
-  byId("trees").replaceChildren(...trees);
+  byId("forest-trees").replaceChildren(...trees);
   if (focusedKey) {
-    const button = [...byId("trees").querySelectorAll("button")].find(tree => tree.dataset.paperKey === focusedKey);
+    const button = [...byId("forest-trees").querySelectorAll("button")].find(tree => tree.dataset.paperKey === focusedKey);
     button?.focus({ preventScroll: true });
   }
-  byId("empty").hidden = group.length > 0;
-  byId("empty-text").textContent = papers.length
-    ? "这个时间范围还没有读完的论文"
-    : "读完第一篇论文，让森林开始生长";
-  byId("pages").hidden = pageCount <= 1;
-  byId("previous").disabled = page === 0;
-  byId("next").disabled = page === pageCount - 1;
+  byId("forest-trees").hidden = group.length === 0;
+  byId("forest-empty").textContent = group.length ? "点击树木，查看对应的论文。" : papers.length ? "这个时间范围还没有读完的论文" : "读完第一篇论文，让森林开始生长";
+  byId("forest-pages").hidden = pageCount <= 1;
+  byId("forest-prev-page").disabled = page === 0;
+  byId("forest-next-page").disabled = page === pageCount - 1;
   const options = Array.from({ length: pageCount }, (_, index) => {
     const option = document.createElement("option");
     option.value = String(index);
     option.textContent = "第 " + (index + 1) + " / " + pageCount + " 片";
     return option;
   });
-  byId("page-select").replaceChildren(...options);
-  byId("page-select").value = String(page);
+  byId("forest-page-select").replaceChildren(...options);
+  byId("forest-page-select").value = String(page);
   updateDetail();
   renderGuide();
 }
@@ -360,13 +383,13 @@ async function loadPapers() {
     } else {
       growingKeys = new Set();
     }
-    byId("status").hidden = true;
+    byId("storage-warning").hidden = true;
     render();
   } catch (error) {
     if (version !== loadVersion) return;
-    byId("status").hidden = false;
-    byId("status").textContent = error.message + (loaded ? " 已保留上次结果，点击刷新重试。" : " 点击刷新重试。");
-    if (!loaded) byId("scope").textContent = "暂时无法读取论文书架";
+    byId("storage-warning").hidden = false;
+    byId("storage-warning").textContent = error.message + (loaded ? " 已保留上次结果，点击刷新重试。" : " 点击刷新重试。");
+    if (!loaded) byId("forest-date").textContent = "暂时无法读取论文书架";
   } finally {
     if (version === loadVersion) {
       refresh.disabled = false;
@@ -375,35 +398,26 @@ async function loadPapers() {
   }
 }
 
-byId("landscape").src = ORCHARD_IMAGE;
-document.querySelectorAll("[data-range]").forEach(button => {
+byId("orchard-landscape").src = ORCHARD_IMAGE;
+byId("forest-trees").addEventListener("animationend", event => { if (event.animationName === "tree-grow") event.target.closest(".forest-tree")?.classList.remove("tree-growing"); });
+document.querySelectorAll("[data-forest-range]").forEach(button => {
   button.addEventListener("click", () => {
-    range = button.dataset.range;
+    range = button.dataset.forestRange;
     page = 0;
     inspected = null;
-    document.querySelectorAll("[data-range]").forEach(item => {
+    document.querySelectorAll("[data-forest-range]").forEach(item => {
       item.setAttribute("aria-pressed", String(item === button));
     });
     if (loaded) render();
   });
 });
-document.querySelectorAll("[data-view]").forEach(button => {
-  button.addEventListener("click", () => {
-    const forest = button.dataset.view === "forest";
-    byId("forest-view").hidden = !forest;
-    byId("guide-view").hidden = forest;
-    document.querySelectorAll("[data-view]").forEach(item => {
-      item.setAttribute("aria-pressed", String(item === button));
-    });
-  });
-});
-byId("previous").addEventListener("click", () => {
+byId("forest-prev-page").addEventListener("click", () => {
   if (page > 0) { page--; inspected = null; render(); }
 });
-byId("next").addEventListener("click", () => {
+byId("forest-next-page").addEventListener("click", () => {
   if ((page + 1) * PAGE_SIZE < visiblePapers().length) { page++; inspected = null; render(); }
 });
-byId("page-select").addEventListener("change", event => {
+byId("forest-page-select").addEventListener("change", event => {
   page = Number(event.target.value);
   inspected = null;
   render();
@@ -415,6 +429,8 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("focus", loadPapers);
 PaperData.watch(loadPapers);
 loadPapers();
+
+});
 </script>
 </body>
 </html>

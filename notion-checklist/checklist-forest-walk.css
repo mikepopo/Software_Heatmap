@@ -1,36 +1,139 @@
-.forest-counts:has(.forest-walk-launch) {
-  align-items: center;
-}
-.forest-counts .forest-walk-launch {
-  order: 1;
+.forest-basebar .forest-walk-launch {
+  order: 2;
   margin-inline-start: auto;
-  min-height: 30px;
-  padding: 3px 10px;
+  min-height: 27px;
+  padding: 3px 9px;
   color: #35452c;
-  background: #e9eedc;
+  background: #edf0dc;
   border-color: #aebd95;
 }
-.forest-content.is-walking {
-  grid-template-columns: minmax(0, 1fr);
+#forest-stage {
+  container-type: inline-size;
 }
-.forest-content.is-walking .forest-land {
-  display: block;
-  max-width: none;
+#forest-stage:focus-visible {
+  outline: 2px solid #bda565;
+  outline-offset: -2px;
 }
-.forest-content.is-walking :is(.forest-stage, .forest-basebar, .forest-guide) {
-  display: none;
+#forest-stage[data-perspective] > :is(.forest-player, .forest-house, .forest-map-help, .forest-trees) {
+  visibility: hidden;
+}
+.forest-player {
+  position: absolute;
+  left: var(--walker-x);
+  top: var(--walker-y);
+  z-index: var(--walker-depth);
+  width: clamp(21px, 4cqw, 38px);
+  aspect-ratio: .67;
+  padding: 0;
+  border: 0;
+  border-radius: 42%;
+  background: transparent;
+  transform-origin: 50% 100%;
+  transform: translate(-50%, -97%) scale(var(--walker-scale, 1));
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.forest-player:focus-visible, .forest-house:focus-visible {
+  outline: 2px solid #fff3c1;
+  outline-offset: 2px;
+}
+.forest-player::before {
+  content: "";
+  position: absolute;
+  inset: auto 3% 0;
+  height: 15%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #493315bb, transparent 73%);
+  transform: rotate(7deg);
+}
+.forest-player-figure {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 1px 1px #392913dc);
+  transform: scaleX(var(--walker-face, 1));
+}
+.forest-player-figure i { position: absolute; display: block; }
+.forest-player-figure i:nth-child(1) {
+  top: 12%; left: 29%; width: 45%; height: 29%;
+  border-radius: 46% 48% 49% 47%;
+  background: radial-gradient(ellipse at 72% 53%, #513b27 0 6%, transparent 9%), linear-gradient(125deg, #f6cf9c, #b87851);
+}
+.forest-player-figure i:nth-child(1)::before {
+  content: "";
+  position: absolute; inset: -34% -23% 62%; border-radius: 48% 52% 30% 22%;
+  background: linear-gradient(165deg, #c4a667 9%, #9b7539 60%, #634526 62%, #846136 83%);
+  transform: rotate(-8deg);
+}
+.forest-player-figure i:nth-child(2) {
+  top: 40%; left: 23%; width: 55%; height: 36%;
+  border-radius: 37% 42% 18% 22%;
+  background: linear-gradient(110deg, #48523c 0 23%, #a07a4e 25% 33%, #6b7750 35% 64%, #495640 90%);
+}
+.forest-player-figure i:nth-child(2)::after {
+  content: "";
+  position: absolute; inset: 17% 2% 4% auto; width: 28%; border-radius: 45%; transform: rotate(-15deg);
+  background: linear-gradient(#839068 0 77%, #dba87f 79%);
+}
+.forest-player-figure i:nth-child(n+3) {
+  top: 68%; bottom: 5%; width: 19%; left: 30%;
+  border-radius: 3px 3px 3px 2px;
+  background: linear-gradient(#584939 0 60%, #332d24 62%);
+  transform-origin: top;
+}
+.forest-player-figure i:nth-child(4) { left: 55%; }
+.forest-player[data-moving] i:nth-child(3) { animation: orchard-stride .4s ease-in-out infinite alternate; }
+.forest-player[data-moving] i:nth-child(4) { animation: orchard-stride .4s ease-in-out -.4s infinite alternate; }
+@keyframes orchard-stride { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .forest-player[data-moving] i:nth-child(n+3) { animation: none; }
+}
+.forest-house {
+  position: absolute;
+  left: var(--house-x);
+  top: var(--house-y);
+  z-index: 1020;
+  display: grid;
+  place-items: end center;
+  width: max(25px, 10%);
+  height: max(30px, 20%);
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -95%);
+  color: #fff5da;
+  cursor: pointer;
+}
+.forest-house span {
+  transform: translateY(85%);
+  border: 1px solid #ecd19592;
+  border-radius: 5px;
+  padding: 2px 6px;
+  background: #453822e8;
+  font-size: 11px;
+  opacity: 0;
+}
+.forest-house:is(:hover, :focus-visible, [data-near]) span { opacity: 1; }
+.forest-map-help {
+  position: absolute;
+  z-index: 1110;
+  bottom: 7px;
+  left: 7px;
+  margin: 0;
+  padding: 3px 7px;
+  pointer-events: none;
+  color: #fff5da;
+  background: #3e3425e8;
+  border-radius: 6px;
+  font-size: 11px;
 }
 .forest-walk {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  z-index: 1200;
   isolation: isolate;
-  height: clamp(290px, 52vw, 565px);
   overflow: hidden;
   color: #fff7e7;
   background: #293a31;
   font-size: 13px;
-}
-[data-embedded] .forest-walk {
-  height: clamp(185px, calc(100dvh - 130px), 525px);
 }
 .forest-walk canvas {
   display: block;
@@ -119,7 +222,7 @@
 .forest-walk-move button:nth-child(2) { grid-column: 1; }
 .forest-walk[data-touch] .forest-walk-move { display: grid; }
 .forest-walk[data-touch] .forest-walk-action { left: auto; right: 10px; bottom: 10px; transform: none; }
-.forest-walk[data-touch] #forest-walk-close { min-height: 36px; }
+.forest-walk[data-touch] #forest-walk-close { min-height: 30px; }
 
 @media (max-width: 590px) {
   .forest-walk[data-touch] .forest-walk-controls { display: none; }

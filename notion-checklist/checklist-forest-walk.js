@@ -4,7 +4,7 @@
   const panel = document.getElementById('forest-walk');
   const launch = document.getElementById('forest-walk-open');
   const canvas = panel.querySelector('canvas');
-  const content = panel.closest('.forest-content');
+  const { stage, door } = forestMap;
   const orchard = document.getElementById('forest-trees');
   const close = document.getElementById('forest-walk-close');
   const place = document.getElementById('forest-walk-place');
@@ -19,14 +19,14 @@
   const lookKeys = new Set(['KeyI', 'KeyJ', 'KeyK', 'KeyL']);
   const coarsePointer = window.matchMedia('(any-pointer: coarse)');
 
-  const doorZ = 2.65;
+  const doorZ = door.z;
   const doorHalfWidth = .84;
   const radius = .23;
   const eyeHeight = 1.63;
-  const spawn = { x: 0, z: 9.3, yaw: 0, pitch: .07 };
-  const world = { ...spawn };
+  const world = { ...forestMap.getPosition(), yaw: 0, pitch: 0 };
   let active = false;
   let starting = false;
+  let returnThroughDoor = false;
   let engine;
   let frame;
   let drag;
@@ -39,23 +39,7 @@
   let plotKey = '';
   let trees = [];
   let nearbyTrees = new Map();
-  let maxX = 29;
-  let maxZ = 38;
 
-  const palettes = {
-    pine:      ['cone', 0x2c5539, 0x4d7043],
-    cherry:    ['round', 0xcc8797, 0xe7b3b9],
-    hydrangea: ['round', 0x8589b7, 0xbfb0d6],
-    maple:     ['round', 0xc88943, 0xeab858],
-    birch:     ['round', 0x8ca75f, 0xb9c87a, 0xd9d1af],
-    willow:    ['willow', 0x5f823e, 0x8eaa56],
-    flame:     ['round', 0xa34c37, 0xe08253],
-    ginkgo:    ['round', 0xc99b32, 0xedc358],
-    star:      ['round', 0x56745f, 0xe7d78a],
-    snowfir:   ['cone', 0x6f8f85, 0xcad8cd],
-    jacaranda: ['round', 0x796fae, 0xa69bcf],
-    banyan:    ['round', 0x356c50, 0x679365],
-  };
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const cell = (x, z) => Math.floor(x / 4) + ',' + Math.floor(z / 4);
   const walls = [
@@ -72,7 +56,7 @@
   ];
 
   function obstructed(x, z) {
-    if (x < -10.4 || x > maxX || z < -12 || z > maxZ) return true;
+    if (x < -44 || x > 4.4 || z < -6.5 || z > 32) return true;
     if (walls.some(([left, right, back, front]) =>
       x > left - radius && x < right + radius && z > back - radius && z < front + radius)) return true;
     const col = Math.floor(x / 4);
@@ -86,43 +70,25 @@
     return false;
   }
 
-  function snapshot() {
-    return [...orchard.querySelectorAll('[data-walk-slot]')].map(button => {
-      const [col, row] = button.dataset.walkSlot.split(',').map(Number);
-      return {
-        x: (col - 2) * 4.25 + 6.3 + (row % 2) * .35,
-        z: row * 4.3 + 8.6,
-        trunk: .28,
-        species: button.dataset.walkSpecies,
-        label: button.title,
-        seed: (col * 67 + row * 17) % 77 / 77,
-      };
-    });
-  }
-
   function updateOrchard() {
     orchardChanged = false;
-    const next = snapshot();
-    const nextKey = JSON.stringify(next);
+    const next = forestMap.getTrees().map(tree => ({ ...tree, ...forestMap.toWorld(tree), trunk: .19 }));
+    const nextKey = JSON.stringify(next.map(({ id, x, z, width, label, species }) => [id, x, z, width, label, species]));
     if (plotKey === nextKey) return;
     plotKey = nextKey;
     trees = next;
-    maxX = trees.reduce((edge, tree) => Math.max(edge, tree.x + 8), 29);
-    maxZ = trees.reduce((edge, tree) => Math.max(edge, tree.z + 9), 38);
     nearbyTrees = new Map();
     for (const tree of trees) {
       const id = cell(tree.x, tree.z);
       if (!nearbyTrees.has(id)) nearbyTrees.set(id, []);
       nearbyTrees.get(id).push(tree);
     }
-    world.x = clamp(world.x, -10.4, maxX);
-    world.z = clamp(world.z, -12, maxZ);
     for (const [x, z] of [[world.x + .7, world.z], [world.x - .7, world.z],
-      [world.x, world.z + .7], [world.x, world.z - .7], [spawn.x, spawn.z]]) {
+      [world.x, world.z + .7], [world.x, world.z - .7], [0, doorZ + 2]]) {
       if (!obstructed(world.x, world.z)) break;
       if (!obstructed(x, z)) Object.assign(world, { x, z });
     }
-    engine.populate(trees, maxX, maxZ);
+    engine.populate(trees);
   }
 
   function isInside() {
@@ -207,13 +173,17 @@
       distance = Math.hypot(world.x - previousX, world.z - previousZ);
       step += distance * 4.7;
     }
+    if (returnThroughDoor && !isInside()) {
+      leave();
+      return;
+    }
     const sway = !motion.matches && distance ? Math.sin(step) : 0;
     if (dirty || !lastDraw || world.x !== lastDraw.x || world.z !== lastDraw.z ||
         world.yaw !== lastDraw.yaw || world.pitch !== lastDraw.pitch || sway !== lastDraw.sway) {
       engine.draw(world, sway);
       lastDraw = { ...world, sway };
     }
-    const nearHouse = world.z < 11 && Math.abs(world.x) < 5;
+    const nearHouse = world.z < 8 && Math.abs(world.x) < 5;
     const location = isInside() ? '木屋里' : nearHouse ? '木屋外' : '任务森林';
     if (place.textContent !== location) place.textContent = location;
     const prompt = findPrompt();
@@ -240,8 +210,7 @@
     action.hidden = true;
     detail.hidden = true;
     launch.setAttribute('aria-expanded', 'false');
-    content.classList.remove('is-walking');
-    launch.focus({ preventScroll: true });
+    forestMap.showMap(world, isInside());
   }
 
   function message(value) {
@@ -260,14 +229,19 @@
     frame = requestAnimationFrame(render);
   }
 
-  async function enter() {
+  async function enter(throughDoor = false) {
     if (active) return leave();
-    if (content.dataset.forestView === 'guide') {
-      document.querySelector('[data-forest-tab="orchard"]').click();
+    returnThroughDoor = throughDoor;
+    if (throughDoor) {
+      Object.assign(world, { x: 0, z: doorZ - .8, yaw: 0, pitch: 0 });
+    } else {
+      Object.assign(world, forestMap.getPosition(), { pitch: 0 });
+      world.yaw = Math.atan2(world.x, world.z - doorZ);
     }
+    inspectionUntil = 0;
     active = true;
     launch.setAttribute('aria-expanded', 'true');
-    content.classList.add('is-walking');
+    forestMap.showPerspective();
     panel.hidden = false;
     canvas.focus({ preventScroll: true });
     if (engine) return startFrame();
@@ -276,7 +250,7 @@
     starting = true;
     try {
       const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
-      engine = createScene(THREE, canvas);
+      engine = createScene(THREE, canvas, () => { lastDraw = undefined; });
       startFrame();
     } catch (error) {
       if (active) message('暂时无法打开漫游。请确认网络可用，且浏览器支持 WebGL 2。');
@@ -293,7 +267,8 @@
   updateTouchMode();
   coarsePointer.addEventListener('change', updateTouchMode);
   launch.hidden = false;
-  launch.addEventListener('click', enter);
+  launch.addEventListener('click', () => enter());
+  stage.addEventListener('forest-enter-house', () => enter(true));
   close.addEventListener('click', leave);
   action.addEventListener('click', interact);
   document.querySelector('.forest-tabs').addEventListener('click', event => {
@@ -357,7 +332,7 @@
   canvas.addEventListener('webglcontextrestored', startFrame);
 
 
-  function createScene(T, target) {
+  function createScene(T, target, invalidate) {
     const renderer = new T.WebGLRenderer({ canvas: target, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
     renderer.outputColorSpace = T.SRGBColorSpace;
@@ -376,7 +351,6 @@
     const round = new T.IcosahedronGeometry(1, 0);
     const canopy = new T.IcosahedronGeometry(1, 1);
     const disc = new T.CircleGeometry(1, 12);
-    const cone = new T.ConeGeometry(1, 1, 7);
     const cylinder = new T.CylinderGeometry(.74, 1, 1, 7);
     const materials = new Map();
     const grove = new T.Group();
@@ -431,18 +405,18 @@
         11 + random(index) * 12, 7 + random(index + 20) * 8, 12 + random(index + 40) * 6);
     }
     // The water and its bank give the player a fixed landmark to the west.
-    box(0x929262, -13.8, -.01, 26, 6.3, .03, 100);
-    box(0x648d84, -14.35, .007, 26, 4.7, .03, 100);
+    box(0x929262, -46.8, -.01, 26, 6.3, .03, 100);
+    box(0x648d84, -47.35, .007, 26, 4.7, .03, 100);
     for (let index = 0; index < 32; index++) {
-      flat(index % 3 ? 0x86a89b : 0xa7bcaa, -12.35 - random(index) * 4, .024,
+      flat(index % 3 ? 0x86a89b : 0xa7bcaa, -45.35 - random(index) * 4, .024,
         index * 2.8 - 16, .08 + random(index + 20) * .14, 0.7 + random(index + 40) * 1.2);
     }
     for (let index = 0; index < 13; index++) {
       const z = 3.25 + index * .92;
-      flat(index % 3 === 0 ? 0xbca27b : 0xb29f75, .045 * index ** 1.35, .007 + index * .0002, z, 1.08, 1.05);
+      flat(index % 3 === 0 ? 0xbca27b : 0xb29f75, -.11 * index ** 1.35, .007 + index * .0002, z, 1.08, 1.05);
     }
     for (let index = 0; index < 42; index++) {
-      const x = -8 + random(index + 100) * 34;
+      const x = -39 + random(index + 100) * 43;
       const z = random(index + 140) * 42 - 7;
       if (z < 4 && Math.abs(x) < 4.5 || z < 15 && x > -1.3 && x < 3) continue;
       flat(index % 3 ? 0x718850 : 0x586f46, x, .003, z, .45 + random(index + 90) * .95, .35 + random(index + 95) * 1.3);
@@ -465,6 +439,7 @@
     function buildCabin() {
       const cabin = new T.Group();
       scene.add(cabin);
+      const stone = 0xba936d;
       const wood = 0x845139;
       const trim = 0x5a3b2c;
       const floor = 0xa47956;
@@ -480,10 +455,10 @@
       wall(plaster, -3.5, 1.61, 0, .23, 3.15, 5.3);
       wall(plaster, 3.5, 1.61, 0, .23, 3.15, 5.3);
       for (const side of [-1, 1]) {
-        wall(wood, side * 2.22, .61, doorZ, 2.76, 1.19, .24);
-        wall(wood, side * 2.22, 2.76, doorZ, 2.76, .85, .24);
-        wall(wood, side * 1.14, 1.775, doorZ, .6, 1.15, .24);
-        wall(wood, side * 3.22, 1.775, doorZ, .76, 1.15, .24);
+        wall(stone, side * 2.22, .61, doorZ, 2.76, 1.19, .24);
+        wall(stone, side * 2.22, 2.76, doorZ, 2.76, .85, .24);
+        wall(stone, side * 1.14, 1.775, doorZ, .6, 1.15, .24);
+        wall(stone, side * 3.22, 1.775, doorZ, .76, 1.15, .24);
         wall(trim, side * 2.18, 1.19, doorZ + .13, 1.62, .115, .18);
         wall(trim, side * 2.18, 2.35, doorZ + .13, 1.62, .115, .18);
         for (const offset of [-.73, 0, .73]) {
@@ -493,15 +468,15 @@
         wall(trim, side * .89, 1.22, doorZ + .04, .10, 2.43, .33);
         for (const z of [-2.64, 2.64]) wall(beam, side * 3.51, 1.55, z, .24, 3.1, .24);
       }
-      wall(wood, 0, 2.77, doorZ, 1.69, .82, .24);
+      wall(stone, 0, 2.77, doorZ, 1.69, .82, .24);
       wall(trim, 0, 2.42, doorZ + .04, 1.88, .14, .33);
       wall(0xb5926a, 0, .08, 2.94, 2.05, .16, .65);
       for (let index = 0; index < 9; index++) {
         for (const side of [-1, 1]) {
-          wall(index % 3 ? wood : 0x925f43, side * 3.63, .19 + index * .34, 0, .04, .307, 5.32);
+          wall(index % 3 ? stone : 0xa98260, side * 3.63, .19 + index * .34, 0, .04, .307, 5.32);
           if (index < 3 || index > 6) wall(0x6b4433, side * 2.22, .22 + index * .33, 2.78, 2.76, .03, .02);
         }
-        wall(wood, 0, .19 + index * .34, -2.78, 7.18, .31, .04);
+        wall(stone, 0, .19 + index * .34, -2.78, 7.18, .31, .04);
       }
       // Open door is folded against the inside wall, leaving the threshold walkable.
       wall(wood, 1.64, 1.26, 2.44, 1.47, 2.19, .094);
@@ -514,17 +489,17 @@
       roofShape.lineTo(0, 4.77);
       roofShape.closePath();
       const gable = new T.ShapeGeometry(roofShape);
-      solid(gable, wood, 0, 0, 2.66, 1, 1, 1, cabin).material.side = T.DoubleSide;
-      solid(gable, wood, 0, 0, -2.66, 1, 1, 1, cabin);
+      solid(gable, stone, 0, 0, 2.66, 1, 1, 1, cabin).material.side = T.DoubleSide;
+      solid(gable, stone, 0, 0, -2.66, 1, 1, 1, cabin);
       for (const side of [-1, 1]) {
-        const roof = wall(0x4f5147, side * 2.05, 3.93, 0, 4.51, .19, 6.55);
+        const roof = wall(0x83573e, side * 2.05, 3.93, 0, 4.51, .19, 6.55);
         roof.rotation.z = -side * .43;
         for (let index = 0; index < 7; index++) {
           const x = .27 + index * .56;
-          wall(index % 2 ? 0x616357 : 0x444b43, side * x, 4.89 - x * .459, 0, .062, .07, 6.57);
+          wall(index % 2 ? 0x9b694a : 0x79543e, side * x, 4.89 - x * .459, 0, .062, .07, 6.57);
         }
       }
-      wall(0x454b42, 0, 4.92, 0, .22, .13, 6.61);
+      wall(0x795139, 0, 4.92, 0, .22, .13, 6.61);
       wall(0x807061, -2.26, 4.32, -.91, .61, 1.40, .57);
       wall(0x5d574b, -2.26, 5.04, -.91, .74, .13, .70);
       for (const z of [-1.82, 0, 1.82]) wall(beam, 0, 3.10, z, 7.05, .21, .16);
@@ -564,83 +539,39 @@
       solid(cylinder, 0xffd5a4, 0, 2.64, 2.94, .095, .21, .095, cabin, true);
     }
 
-    const treePart = new T.Object3D();
-    const dynamic = new T.Group();
-    scene.add(dynamic);
+    const textures = new T.TextureLoader();
+    const treeMaterials = new Map();
 
-    function buildTrees(parent, specs) {
-      const batches = new Map();
-      function add(geometry, color, x, y, z, sx, sy, sz, angle = 0, lean = 0) {
-        if (!batches.has(geometry)) batches.set(geometry, []);
-        treePart.position.set(x, y, z);
-        treePart.scale.set(sx, sy, sz);
-        treePart.rotation.set(0, angle, lean);
-        treePart.updateMatrix();
-        batches.get(geometry).push({ color, matrix: treePart.matrix.clone() });
-      }
-      for (const { x, z, seed, species } of specs) {
-        const [shape, low, high, bark = 0x74533a] = palettes[species] ?? palettes.pine;
-        const scale = .80 + seed * .47;
-        const width = species === 'banyan' ? 1.29 : 1;
-        treePart.rotation.set(-Math.PI / 2, 0, 0);
-        treePart.position.set(x, .013, z);
-        treePart.scale.set(1.18 * scale, 1.0 * scale, 1);
-        treePart.updateMatrix();
-        if (!batches.has(disc)) batches.set(disc, []);
-        batches.get(disc).push({ color: 0x536a43, matrix: treePart.matrix.clone() });
-        add(cylinder, bark, x, 1.17 * scale, z, .23 * scale, 2.36 * scale, .23 * scale, seed * 5);
-        if (shape === 'cone') {
-          for (let layer = 0; layer < 3; layer++) {
-            const r = (1.27 - layer * .23) * scale;
-            add(cone, layer === 0 ? low : high, x, (2.07 + layer * .72) * scale, z, r, 1.65 * scale, r, seed * 4 + layer * .35);
+    function materialFor(tree) {
+      if (!treeMaterials.has(tree.species)) {
+        const entry = { ready: false };
+        const texture = textures.load(tree.art, () => {
+          entry.ready = true;
+          for (const sprite of grove.children) {
+            if (sprite.material === entry.material) sprite.visible = true;
           }
-        } else {
-          add(canopy, low, x, 2.72 * scale, z, 1.21 * scale * width, 1.23 * scale, 1.20 * scale * width, seed * 6);
-          for (let branch = 0; branch < 5; branch++) {
-            const angle = branch * Math.PI * 2 / 5 + seed * 6;
-            const canopyX = x + Math.cos(angle) * .80 * scale * width;
-            const canopyZ = z + Math.sin(angle) * .79 * scale * width;
-            add(round, branch % 2 ? low : high, canopyX,
-              (2.7 + random(branch + seed * 7) * .54) * scale, canopyZ, .79 * scale, .81 * scale, .82 * scale, angle);
-            if (shape === 'willow') {
-              add(round, high, canopyX, 1.91 * scale, canopyZ, .31 * scale, 1.10 * scale, .33 * scale, angle, .12);
-            }
-          }
-          add(round, high, x - .20 * scale, 3.51 * scale, z, .83 * scale, .72 * scale, .81 * scale, seed * 5);
-        }
-      }
-      const white = new T.Color(0xffffff);
-      for (const [geometry, instances] of batches) {
-        const mesh = new T.InstancedMesh(geometry, surface(white.getHex()), instances.length);
-        instances.forEach(({ color, matrix }, index) => {
-          mesh.setMatrixAt(index, matrix);
-          mesh.setColorAt(index, new T.Color(color));
+          invalidate();
         });
-        parent.add(mesh);
+        texture.colorSpace = T.SRGBColorSpace;
+        texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        entry.material = new T.SpriteMaterial({ map: texture, alphaTest: .15, transparent: false });
+        treeMaterials.set(tree.species, entry);
       }
+      return treeMaterials.get(tree.species);
     }
 
-    function populate(taskTrees, edgeX, edgeZ) {
-      for (const group of [grove, dynamic]) {
-        for (const mesh of [...group.children]) {
-          mesh.dispose();
-          group.remove(mesh);
-        }
+    function populate(taskTrees) {
+      grove.clear();
+      for (const tree of taskTrees) {
+        const { material, ready } = materialFor(tree);
+        const sprite = new T.Sprite(material);
+        const width = tree.width * 31;
+        sprite.center.set(.5, .11);
+        sprite.position.set(tree.x, .01, tree.z);
+        sprite.scale.set(width, width * 76 / 72, 1);
+        sprite.visible = ready;
+        grove.add(sprite);
       }
-      buildTrees(grove, taskTrees);
-      const scenery = [];
-      for (let index = 0; index < 36; index++) {
-        const seed = random(index + 500);
-        const row = index % 12;
-        const edge = Math.floor(index / 12);
-        scenery.push({
-          x: edge === 0 ? -18 - seed * 6 : edge === 1 ? row * 4.65 - 13 + seed * 3 : edgeX + 3 + seed * 7,
-          z: edge === 0 ? row * 5 - 16 + seed * 3 : edge === 1 ? -15 - seed * 7 : row * Math.min(6, edgeZ / 9) - 11,
-          seed,
-          species: index % 5 ? 'pine' : 'banyan',
-        });
-      }
-      buildTrees(dynamic, scenery);
     }
 
     return {

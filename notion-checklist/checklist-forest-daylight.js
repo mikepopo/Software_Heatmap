@@ -29,7 +29,8 @@
   const style=document.createElement('style');
   style.textContent = `
 #forest-stage{--forest-light:brightness(1);--forest-walk-light:brightness(1);--forest-night:0}
-#forest-stage > :is(.orchard-landscape,#forest-creek-glints,.forest-trees,.forest-player){filter:var(--forest-light);transition:filter 1.5s linear}
+#forest-stage > :is(.orchard-landscape,#forest-creek-glints,.forest-player){filter:var(--forest-light);transition:filter 1.5s linear}
+#forest-stage .forest-tree{filter:var(--forest-light);transition:filter 1.5s linear}
 #forest-stage .forest-walk canvas{filter:var(--forest-walk-light);transition:filter 1.5s linear}
 #forest-stage > .forest-motes{opacity:calc(.15 + .85 * var(--forest-night))}
 #forest-stage > .forest-clock-sky{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
@@ -41,7 +42,7 @@
 .forest-clock-sun{background:#fff2bb;box-shadow:0 0 18px 7px #ffe3a18c}
 .forest-clock-moon{width:3.1%;background:#e5edfa;box-shadow:0 0 13px 3px #b6d8ff60}
 .forest-clock-time{font-variant-numeric:tabular-nums;white-space:nowrap;margin-inline-start:auto}
-@media(prefers-reduced-motion:reduce){#forest-stage *{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#forest-stage > :is(.orchard-landscape,#forest-creek-glints,.forest-player),#forest-stage .forest-tree,#forest-stage .forest-walk canvas,.forest-clock-stars,.forest-clock-sun,.forest-clock-moon{transition:none!important}}
 `;
   document.head.append(style);
   const sky=document.createElement('div');
@@ -68,7 +69,7 @@
     window.forestDaylight.current=s;
     const filter=(b)=>'brightness('+b.toFixed(3)+') saturate('+s.saturation.toFixed(3)+') hue-rotate('+s.hue.toFixed(2)+'deg) sepia('+s.sepia.toFixed(3)+')';
     stage.style.setProperty('--forest-light',filter(s.brightness));
-    stage.style.setProperty('--forest-walk-light',filter(.68+.32*s.brightness));
+    stage.style.setProperty('--forest-walk-light',filter(.37+.63*s.brightness));
     stage.style.setProperty('--forest-night',s.night.toFixed(3));
     stage.style.setProperty('--forest-day',s.daylight.toFixed(3));
     function position(body,p,alpha){
@@ -78,7 +79,7 @@
     }
     position(sun,s.sun,s.sunAlpha);
     position(moon,s.moon,s.moonAlpha);
-    const icon=s.night>.55?'☾':s.warm>.55?'☀':'☀';
+    const icon=s.night>.55?'☾':s.warm>.55?'◒':'☀';
     clock.textContent=icon+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+' · '+s.phase;
   }
   update();
